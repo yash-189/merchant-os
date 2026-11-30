@@ -1,12 +1,13 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { ConfirmDialog } from "@/ui/components/feedback/ConfirmDialog";
 import { type DataColumn, DataTable } from "@/ui/components/table/DataTable";
 import { DataToolbar } from "@/ui/components/table/DataToolbar";
 import { DotStatus, type DotTone } from "@/ui/components/table/DotStatus";
+import { StatusFilterSelect } from "@/ui/components/table/StatusFilterSelect";
 import { Button } from "@/ui/primitives/button";
 import {
   Dialog,
@@ -19,9 +20,17 @@ import {
 import { Input } from "@/ui/primitives/input";
 import { Label } from "@/ui/primitives/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/ui/primitives/select";
+import {
   useCreateSupplier,
   useDeleteSupplier,
   useSuppliers,
+  useUpdateSupplier,
 } from "../hooks/useInventory";
 import type { Supplier, SupplierStatus } from "../types";
 
@@ -34,10 +43,23 @@ const SUPPLIER_STATUS: Record<
   review: { label: "Under Review", tone: "amber" },
 };
 
+const SUPPLIER_STATUS_OPTIONS = [
+  { value: "preferred", label: "Preferred" },
+  { value: "active", label: "Active" },
+  { value: "review", label: "Under Review" },
+];
+
+const SUPPLIER_FILTER_ITEMS = [
+  { value: "all", label: "All statuses" },
+  ...SUPPLIER_STATUS_OPTIONS,
+];
+
 export function SuppliersScreen() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<Supplier | null>(null);
   const [deleting, setDeleting] = useState<Supplier | null>(null);
   const debouncedSearch = useDebouncedValue(search, 250);
   const deleteSupplier = useDeleteSupplier();
@@ -45,6 +67,7 @@ export function SuppliersScreen() {
   const { data, isPending, isError, refetch } = useSuppliers({
     page,
     search: debouncedSearch.trim() || undefined,
+    status: statusFilter,
   });
 
   const columns: DataColumn<Supplier>[] = [
@@ -95,18 +118,29 @@ export function SuppliersScreen() {
     {
       id: "actions",
       header: <span className="sr-only">Actions</span>,
-      headerClassName: "w-12",
-      cellClassName: "text-right",
+      headerClassName: "w-20",
+      ignoreRowClick: true,
       cell: (supplier) => (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Remove ${supplier.name}`}
-          onClick={() => setDeleting(supplier)}
-        >
-          <Trash2 className="size-3.5" />
-        </Button>
+        <div className="flex justify-end gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Edit ${supplier.name}`}
+            onClick={() => setEditing(supplier)}
+          >
+            <Pencil className="size-3.5" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Remove ${supplier.name}`}
+            onClick={() => setDeleting(supplier)}
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
+        </div>
       ),
     },
   ];
@@ -125,6 +159,16 @@ export function SuppliersScreen() {
           searchPlaceholder="Search suppliers..."
           onAdd={() => setCreateOpen(true)}
           addLabel="Add supplier"
+          filterSlot={
+            <StatusFilterSelect
+              items={SUPPLIER_FILTER_ITEMS}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+            />
+          }
         />
 
         <DataTable
@@ -135,7 +179,8 @@ export function SuppliersScreen() {
           isError={isError}
           onRetry={() => refetch()}
           errorTitle="Couldn't load suppliers"
-          emptyTitle="No suppliers found"
+          emptyTitle="No suppliers match your filters"
+          onRowClick={setEditing}
           pagination={
             data
               ? {
@@ -150,12 +195,23 @@ export function SuppliersScreen() {
         />
       </div>
 
-      <CreateSupplierDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <SupplierDialog
+        open={createOpen}
+        onOpenChange={(open) => !open && setCreateOpen(false)}
+      />
+      {editing && (
+        <SupplierDialog
+          key={editing.id}
+          open
+          supplier={editing}
+          onOpenChange={(open) => !open && setEditing(null)}
+        />
+      )}
       <ConfirmDialog
         open={Boolean(deleting)}
         onOpenChange={(open) => !open && setDeleting(null)}
         title={`Remove ${deleting?.name ?? ""}?`}
-        description="Removes this vendor from your approved suppliers."
+        description="Removes this supplier from your vendor directory."
         isPending={deleteSupplier.isPending}
         onConfirm={() => {
           if (!deleting) return;
@@ -168,31 +224,65 @@ export function SuppliersScreen() {
   );
 }
 
-function CreateSupplierDialog({
+function SupplierDialog({
   open,
+  supplier,
   onOpenChange,
 }: {
   open: boolean;
+  supplier?: Supplier;
   onOpenChange: (open: boolean) => void;
 }) {
   const create = useCreateSupplier();
-  const [name, setName] = useState("");
-  const [contactEmail, setContactEmail] = useState("");
-  const [region, setRegion] = useState("United States");
-  const [leadTimeDays, setLeadTimeDays] = useState("7");
+  const update = useUpdateSupplier();
+  const isPending = create.isPending || update.isPending;
+
+  const [name, setName] = useState(supplier?.name ?? "");
+  const [contactEmail, setContactEmail] = useState(
+    supplier?.contactEmail ?? "",
+  );
+  const [region, setRegion] = useState(supplier?.region ?? "India");
+  const [leadTimeDays, setLeadTimeDays] = useState(
+    String(supplier?.leadTimeDays ?? 7),
+  );
+  const [status, setStatus] = useState<SupplierStatus>(
+    supplier?.status ?? "active",
+  );
+
+  const submitLabel = supplier ? "Save changes" : "Add supplier";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add supplier</DialogTitle>
+          <DialogTitle>
+            {supplier ? `Edit ${supplier.name}` : "Add supplier"}
+          </DialogTitle>
           <DialogDescription>
-            Register a vendor for MerchantOS purchase orders.
+            {supplier
+              ? "Update vendor contact details, lead time, or tier."
+              : "Register a vendor for MerchantOS purchase orders."}
           </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={(event) => {
             event.preventDefault();
+            if (supplier) {
+              update.mutate(
+                {
+                  id: supplier.id,
+                  values: {
+                    name,
+                    contactEmail,
+                    region,
+                    leadTimeDays: Number(leadTimeDays) || 7,
+                    status,
+                  },
+                },
+                { onSuccess: () => onOpenChange(false) },
+              );
+              return;
+            }
             create.mutate(
               {
                 name,
@@ -252,6 +342,27 @@ function CreateSupplierDialog({
               />
             </div>
           </div>
+          {supplier && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="sup-status">Vendor status</Label>
+              <Select
+                items={SUPPLIER_STATUS_OPTIONS}
+                value={status}
+                onValueChange={(val) => val && setStatus(val as SupplierStatus)}
+              >
+                <SelectTrigger id="sup-status" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SUPPLIER_STATUS_OPTIONS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <DialogFooter>
             <Button
               type="button"
@@ -260,8 +371,8 @@ function CreateSupplierDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? "Adding..." : "Add supplier"}
+            <Button type="submit" disabled={isPending}>
+              {isPending ? "Saving..." : submitLabel}
             </Button>
           </DialogFooter>
         </form>

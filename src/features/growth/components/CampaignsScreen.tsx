@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play, Trash2 } from "lucide-react";
+import { Pause, Pencil, Play, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { formatMoney, moneyLabel } from "@/shared/utils/formatMoney";
@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/ui/components/feedback/ConfirmDialog";
 import { type DataColumn, DataTable } from "@/ui/components/table/DataTable";
 import { DataToolbar } from "@/ui/components/table/DataToolbar";
 import { DotStatus, type DotTone } from "@/ui/components/table/DotStatus";
+import { StatusFilterSelect } from "@/ui/components/table/StatusFilterSelect";
 import { Button } from "@/ui/primitives/button";
 import {
   Dialog,
@@ -30,7 +31,7 @@ import {
   useCampaigns,
   useCreateCampaign,
   useDeleteCampaign,
-  useUpdateCampaignStatus,
+  useUpdateCampaign,
 } from "../hooks/useGrowth";
 import type { Campaign, CampaignStatus } from "../types";
 
@@ -44,6 +45,18 @@ const CAMPAIGN_STATUS: Record<
   completed: { label: "Completed", tone: "muted" },
 };
 
+const STATUS_OPTIONS = [
+  { value: "active", label: "Active" },
+  { value: "scheduled", label: "Scheduled" },
+  { value: "paused", label: "Paused" },
+  { value: "completed", label: "Completed" },
+];
+
+const CAMPAIGN_FILTER_ITEMS = [
+  { value: "all", label: "All statuses" },
+  ...STATUS_OPTIONS,
+];
+
 const CHANNELS = [
   { value: "Meta Ads", label: "Meta Ads" },
   { value: "Google Search", label: "Google Search" },
@@ -54,15 +67,18 @@ const CHANNELS = [
 export function CampaignsScreen() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<Campaign | null>(null);
   const [deleting, setDeleting] = useState<Campaign | null>(null);
   const debouncedSearch = useDebouncedValue(search, 250);
-  const updateStatus = useUpdateCampaignStatus();
+  const updateCampaign = useUpdateCampaign();
   const deleteCampaign = useDeleteCampaign();
 
   const { data, isPending, isError, refetch } = useCampaigns({
     page,
     search: debouncedSearch.trim() || undefined,
+    status: statusFilter,
   });
 
   const columns: DataColumn<Campaign>[] = [
@@ -102,9 +118,11 @@ export function CampaignsScreen() {
       id: "actions",
       header: <span className="sr-only">Actions</span>,
       align: "right",
+      ignoreRowClick: true,
       cell: (campaign) => {
         const nextStatus: CampaignStatus =
           campaign.status === "active" ? "paused" : "active";
+
         return (
           <div className="flex justify-end gap-1">
             {campaign.status !== "completed" && (
@@ -112,14 +130,17 @@ export function CampaignsScreen() {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                disabled={updateStatus.isPending}
+                disabled={updateCampaign.isPending}
                 aria-label={
                   campaign.status === "active"
                     ? `Pause ${campaign.name}`
                     : `Resume ${campaign.name}`
                 }
                 onClick={() =>
-                  updateStatus.mutate({ id: campaign.id, status: nextStatus })
+                  updateCampaign.mutate({
+                    id: campaign.id,
+                    values: { status: nextStatus },
+                  })
                 }
               >
                 {campaign.status === "active" ? (
@@ -129,6 +150,15 @@ export function CampaignsScreen() {
                 )}
               </Button>
             )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Edit ${campaign.name}`}
+              onClick={() => setEditing(campaign)}
+            >
+              <Pencil className="size-3.5" />
+            </Button>
             <Button
               type="button"
               variant="ghost"
@@ -158,6 +188,16 @@ export function CampaignsScreen() {
           searchPlaceholder="Search campaigns..."
           onAdd={() => setCreateOpen(true)}
           addLabel="New campaign"
+          filterSlot={
+            <StatusFilterSelect
+              items={CAMPAIGN_FILTER_ITEMS}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+            />
+          }
         />
 
         <DataTable
@@ -168,7 +208,8 @@ export function CampaignsScreen() {
           isError={isError}
           onRetry={() => refetch()}
           errorTitle="Couldn't load campaigns"
-          emptyTitle="No campaigns found"
+          emptyTitle="No campaigns match your filters"
+          onRowClick={setEditing}
           pagination={
             data
               ? {
@@ -183,12 +224,23 @@ export function CampaignsScreen() {
         />
       </div>
 
-      <CreateCampaignDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <CampaignDialog
+        open={createOpen}
+        onOpenChange={(open) => !open && setCreateOpen(false)}
+      />
+      {editing && (
+        <CampaignDialog
+          key={editing.id}
+          open
+          campaign={editing}
+          onOpenChange={(open) => !open && setEditing(null)}
+        />
+      )}
       <ConfirmDialog
         open={Boolean(deleting)}
         onOpenChange={(open) => !open && setDeleting(null)}
         title={`Delete ${deleting?.name ?? ""}?`}
-        description="Removes this campaign from your growth analytics."
+        description="Removes this campaign from attribution tracking."
         isPending={deleteCampaign.isPending}
         onConfirm={() => {
           if (!deleting) return;
@@ -201,36 +253,70 @@ export function CampaignsScreen() {
   );
 }
 
-function CreateCampaignDialog({
+function CampaignDialog({
   open,
+  campaign,
   onOpenChange,
 }: {
   open: boolean;
+  campaign?: Campaign;
   onOpenChange: (open: boolean) => void;
 }) {
   const create = useCreateCampaign();
-  const [name, setName] = useState("");
-  const [channel, setChannel] = useState("Meta Ads");
-  const [spendDollars, setSpendDollars] = useState("1500");
+  const update = useUpdateCampaign();
+  const isPending = create.isPending || update.isPending;
+
+  const [name, setName] = useState(campaign?.name ?? "");
+  const [channel, setChannel] = useState(campaign?.channel ?? "Meta Ads");
+  const [spendRupees, setSpendRupees] = useState(
+    String(campaign ? campaign.spendCents / 100 : 15000),
+  );
+  const [revenueRupees, setRevenueRupees] = useState(
+    String(campaign ? campaign.revenueCents / 100 : 0),
+  );
+  const [status, setStatus] = useState<CampaignStatus>(
+    campaign?.status ?? "active",
+  );
+
+  const submitLabel = campaign ? "Save changes" : "Launch campaign";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New campaign</DialogTitle>
+          <DialogTitle>
+            {campaign ? `Edit ${campaign.name}` : "New campaign"}
+          </DialogTitle>
           <DialogDescription>
-            Launch a new acquisition or retention campaign.
+            {campaign
+              ? "Update campaign budget, attributed revenue, or status."
+              : "Launch a new acquisition or retention campaign."}
           </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={(event) => {
             event.preventDefault();
+            const spendCents = Math.round((Number(spendRupees) || 1000) * 100);
+            if (campaign) {
+              update.mutate(
+                {
+                  id: campaign.id,
+                  values: {
+                    name,
+                    channel,
+                    spendCents,
+                    revenueCents: Math.round(
+                      (Number(revenueRupees) || 0) * 100,
+                    ),
+                    status,
+                  },
+                },
+                { onSuccess: () => onOpenChange(false) },
+              );
+              return;
+            }
             create.mutate(
-              {
-                name,
-                channel,
-                spendCents: Math.round((Number(spendDollars) || 100) * 100),
-              },
+              { name, channel, spendCents },
               {
                 onSuccess: () => {
                   setName("");
@@ -276,12 +362,47 @@ function CreateCampaignDialog({
               <Input
                 id="cmp-spend"
                 type="number"
-                min="50"
-                value={spendDollars}
-                onChange={(e) => setSpendDollars(e.target.value)}
+                min="100"
+                value={spendRupees}
+                onChange={(e) => setSpendRupees(e.target.value)}
               />
             </div>
           </div>
+          {campaign && (
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="cmp-rev">{moneyLabel("Attributed rev")}</Label>
+                <Input
+                  id="cmp-rev"
+                  type="number"
+                  min="0"
+                  value={revenueRupees}
+                  onChange={(e) => setRevenueRupees(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="cmp-status">Status</Label>
+                <Select
+                  items={STATUS_OPTIONS}
+                  value={status}
+                  onValueChange={(val) =>
+                    val && setStatus(val as CampaignStatus)
+                  }
+                >
+                  <SelectTrigger id="cmp-status" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUS_OPTIONS.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
           <DialogFooter>
             <Button
               type="button"
@@ -290,8 +411,8 @@ function CreateCampaignDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? "Launching..." : "Launch campaign"}
+            <Button type="submit" disabled={isPending}>
+              {isPending ? "Saving..." : submitLabel}
             </Button>
           </DialogFooter>
         </form>

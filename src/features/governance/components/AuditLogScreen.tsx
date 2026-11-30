@@ -1,11 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { type DataColumn, DataTable } from "@/ui/components/table/DataTable";
 import { DataToolbar } from "@/ui/components/table/DataToolbar";
 import { DateCell } from "@/ui/components/table/DateCell";
 import { DotStatus, type DotTone } from "@/ui/components/table/DotStatus";
+import { StatusFilterSelect } from "@/ui/components/table/StatusFilterSelect";
 import { useAuditLogs } from "../hooks/useGovernance";
 import type { AuditEntry, AuditSeverity } from "../types";
 
@@ -16,14 +18,24 @@ const SEVERITY_STYLE: Record<AuditSeverity, { label: string; tone: DotTone }> =
     critical: { label: "Critical", tone: "purple" },
   };
 
+const AUDIT_FILTER_ITEMS = [
+  { value: "all", label: "All severities" },
+  { value: "info", label: "Info" },
+  { value: "warning", label: "Warning" },
+  { value: "critical", label: "Critical" },
+];
+
 export function AuditLogScreen() {
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [severityFilter, setSeverityFilter] = useState("all");
   const debouncedSearch = useDebouncedValue(search, 250);
 
   const { data, isPending, isError, refetch } = useAuditLogs({
     page,
     search: debouncedSearch.trim() || undefined,
+    status: severityFilter,
   });
 
   const columns: DataColumn<AuditEntry>[] = [
@@ -70,6 +82,17 @@ export function AuditLogScreen() {
             setPage(1);
           }}
           searchPlaceholder="Search actor or event..."
+          filterSlot={
+            <StatusFilterSelect
+              items={AUDIT_FILTER_ITEMS}
+              value={severityFilter}
+              ariaLabel="Filter by severity"
+              onChange={(val) => {
+                setSeverityFilter(val);
+                setPage(1);
+              }}
+            />
+          }
         />
 
         <DataTable
@@ -80,7 +103,10 @@ export function AuditLogScreen() {
           isError={isError}
           onRetry={() => refetch()}
           errorTitle="Couldn't load audit log"
-          emptyTitle="No audit events found"
+          emptyTitle="No audit events match your filters"
+          onRowClick={(entry) => {
+            if (entry.href) router.push(entry.href);
+          }}
           pagination={
             data
               ? {

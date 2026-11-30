@@ -3,6 +3,7 @@ import type {
   Campaign,
   CampaignStatus,
   Discount,
+  DiscountStatus,
   GrowthListParams,
 } from "./types";
 
@@ -17,12 +18,19 @@ export function createCampaign(
   return http.post<Campaign>(Endpoints.growth.campaigns, input);
 }
 
-export function updateCampaignStatus(
+export function updateCampaign(
   http: Http,
   id: string,
-  status: CampaignStatus,
+  input: {
+    name?: string;
+    channel?: string;
+    spendCents?: number;
+    revenueCents?: number;
+    conversions?: number;
+    status?: CampaignStatus;
+  },
 ) {
-  return http.patch<Campaign>(Endpoints.growth.campaignOne(id), { status });
+  return http.patch<Campaign>(Endpoints.growth.campaignOne(id), input);
 }
 
 export function deleteCampaign(http: Http, id: string) {
@@ -43,6 +51,20 @@ export function createDiscount(
   },
 ) {
   return http.post<Discount>(Endpoints.growth.discounts, input);
+}
+
+export function updateDiscount(
+  http: Http,
+  id: string,
+  input: {
+    code?: string;
+    description?: string;
+    discountLabel?: string;
+    usageLimit?: number;
+    status?: DiscountStatus;
+  },
+) {
+  return http.patch<Discount>(Endpoints.growth.discountOne(id), input);
 }
 
 export function toggleDiscount(http: Http, id: string) {

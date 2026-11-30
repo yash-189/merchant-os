@@ -1,6 +1,6 @@
 "use client";
 
-import { Power, Trash2 } from "lucide-react";
+import { Pencil, Power, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { ConfirmDialog } from "@/ui/components/feedback/ConfirmDialog";
@@ -8,6 +8,7 @@ import { type DataColumn, DataTable } from "@/ui/components/table/DataTable";
 import { DataToolbar } from "@/ui/components/table/DataToolbar";
 import { DateCell } from "@/ui/components/table/DateCell";
 import { DotStatus, type DotTone } from "@/ui/components/table/DotStatus";
+import { StatusFilterSelect } from "@/ui/components/table/StatusFilterSelect";
 import { Button } from "@/ui/primitives/button";
 import {
   Dialog,
@@ -24,6 +25,7 @@ import {
   useDeleteDiscount,
   useDiscounts,
   useToggleDiscount,
+  useUpdateDiscount,
 } from "../hooks/useGrowth";
 import type { Discount, DiscountStatus } from "../types";
 
@@ -36,10 +38,19 @@ const DISCOUNT_STATUS: Record<
   expired: { label: "Disabled", tone: "muted" },
 };
 
+const DISCOUNT_FILTER_ITEMS = [
+  { value: "all", label: "All statuses" },
+  { value: "active", label: "Active" },
+  { value: "scheduled", label: "Scheduled" },
+  { value: "expired", label: "Disabled" },
+];
+
 export function DiscountsScreen() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState<Discount | null>(null);
   const [deleting, setDeleting] = useState<Discount | null>(null);
   const debouncedSearch = useDebouncedValue(search, 250);
   const toggle = useToggleDiscount();
@@ -48,6 +59,7 @@ export function DiscountsScreen() {
   const { data, isPending, isError, refetch } = useDiscounts({
     page,
     search: debouncedSearch.trim() || undefined,
+    status: statusFilter,
   });
 
   const columns: DataColumn<Discount>[] = [
@@ -93,6 +105,7 @@ export function DiscountsScreen() {
       id: "actions",
       header: <span className="sr-only">Actions</span>,
       align: "right",
+      ignoreRowClick: true,
       cell: (discount) => (
         <div className="flex justify-end gap-1">
           <Button
@@ -104,6 +117,15 @@ export function DiscountsScreen() {
           >
             <Power className="size-3.5" />
             <span>{discount.status === "active" ? "Disable" : "Enable"}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Edit ${discount.code}`}
+            onClick={() => setEditing(discount)}
+          >
+            <Pencil className="size-3.5" />
           </Button>
           <Button
             type="button"
@@ -135,6 +157,16 @@ export function DiscountsScreen() {
           searchPlaceholder="Search coupon code..."
           onAdd={() => setCreateOpen(true)}
           addLabel="New coupon"
+          filterSlot={
+            <StatusFilterSelect
+              items={DISCOUNT_FILTER_ITEMS}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+            />
+          }
         />
 
         <DataTable
@@ -145,7 +177,8 @@ export function DiscountsScreen() {
           isError={isError}
           onRetry={() => refetch()}
           errorTitle="Couldn't load discounts"
-          emptyTitle="No discount codes found"
+          emptyTitle="No discount codes match your filters"
+          onRowClick={setEditing}
           pagination={
             data
               ? {
@@ -160,7 +193,18 @@ export function DiscountsScreen() {
         />
       </div>
 
-      <CreateDiscountDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <DiscountDialog
+        open={createOpen}
+        onOpenChange={(open) => !open && setCreateOpen(false)}
+      />
+      {editing && (
+        <DiscountDialog
+          key={editing.id}
+          open
+          discount={editing}
+          onOpenChange={(open) => !open && setEditing(null)}
+        />
+      )}
       <ConfirmDialog
         open={Boolean(deleting)}
         onOpenChange={(open) => !open && setDeleting(null)}
@@ -178,31 +222,63 @@ export function DiscountsScreen() {
   );
 }
 
-function CreateDiscountDialog({
+function DiscountDialog({
   open,
+  discount,
   onOpenChange,
 }: {
   open: boolean;
+  discount?: Discount;
   onOpenChange: (open: boolean) => void;
 }) {
   const create = useCreateDiscount();
-  const [code, setCode] = useState("");
-  const [description, setDescription] = useState("Storewide promo");
-  const [discountLabel, setDiscountLabel] = useState("20% OFF");
-  const [usageLimit, setUsageLimit] = useState("300");
+  const update = useUpdateDiscount();
+  const isPending = create.isPending || update.isPending;
+
+  const [code, setCode] = useState(discount?.code ?? "");
+  const [description, setDescription] = useState(
+    discount?.description ?? "Storewide promo",
+  );
+  const [discountLabel, setDiscountLabel] = useState(
+    discount?.discountLabel ?? "20% OFF",
+  );
+  const [usageLimit, setUsageLimit] = useState(
+    String(discount?.usageLimit ?? 300),
+  );
+
+  const submitLabel = discount ? "Save changes" : "Create coupon";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New discount coupon</DialogTitle>
+          <DialogTitle>
+            {discount ? `Edit ${discount.code}` : "New discount coupon"}
+          </DialogTitle>
           <DialogDescription>
-            Create a promotional code for storefront checkout.
+            {discount
+              ? "Modify promo code offer rules or usage caps."
+              : "Create a promotional code for storefront checkout."}
           </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={(event) => {
             event.preventDefault();
+            if (discount) {
+              update.mutate(
+                {
+                  id: discount.id,
+                  values: {
+                    code,
+                    description,
+                    discountLabel,
+                    usageLimit: Number(usageLimit) || 100,
+                  },
+                },
+                { onSuccess: () => onOpenChange(false) },
+              );
+              return;
+            }
             create.mutate(
               {
                 code,
@@ -225,6 +301,7 @@ function CreateDiscountDialog({
             <Input
               id="dsc-code"
               placeholder="SUMMER20"
+              className="font-mono"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               required
@@ -266,8 +343,8 @@ function CreateDiscountDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? "Creating..." : "Create coupon"}
+            <Button type="submit" disabled={isPending}>
+              {isPending ? "Saving..." : submitLabel}
             </Button>
           </DialogFooter>
         </form>

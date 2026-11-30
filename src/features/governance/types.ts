@@ -16,6 +16,7 @@ export interface AuditEntry {
   actor: string;
   action: string;
   resource: string;
+  href?: string;
   ipAddress: string;
   timestamp: string;
   severity: AuditSeverity;
@@ -24,4 +25,5 @@ export interface AuditEntry {
 export interface GovernanceListParams {
   page: number;
   search?: string;
+  status?: string;
 }

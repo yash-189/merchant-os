@@ -34,6 +34,13 @@ export function listPayouts(http: Http, params: FinanceListParams) {
   return http.getPage<Payout>(Endpoints.finance.payouts, { params });
 }
 
+export function createPayout(
+  http: Http,
+  input: { channel: string; destination: string; grossCents: number },
+) {
+  return http.post<Payout>(Endpoints.finance.payouts, input);
+}
+
 export function updatePayoutStatus(
   http: Http,
   id: string,

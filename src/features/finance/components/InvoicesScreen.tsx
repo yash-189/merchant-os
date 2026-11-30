@@ -1,7 +1,11 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { customerQueries } from "@/features/customers";
+import { orderQueries } from "@/features/orders";
+import { clientHttp } from "@/lib/http";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { formatMoney, moneyLabel } from "@/shared/utils/formatMoney";
 import { ConfirmDialog } from "@/ui/components/feedback/ConfirmDialog";
@@ -9,6 +13,7 @@ import { type DataColumn, DataTable } from "@/ui/components/table/DataTable";
 import { DataToolbar } from "@/ui/components/table/DataToolbar";
 import { DateCell } from "@/ui/components/table/DateCell";
 import { DotStatus, type DotTone } from "@/ui/components/table/DotStatus";
+import { StatusFilterSelect } from "@/ui/components/table/StatusFilterSelect";
 import { Button } from "@/ui/primitives/button";
 import {
   Dialog,
@@ -20,6 +25,13 @@ import {
 } from "@/ui/primitives/dialog";
 import { Input } from "@/ui/primitives/input";
 import { Label } from "@/ui/primitives/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/ui/primitives/select";
 import {
   useCreateInvoice,
   useDeleteInvoice,
@@ -35,9 +47,17 @@ const INVOICE_STATUS: Record<InvoiceStatus, { label: string; tone: DotTone }> =
     overdue: { label: "Overdue", tone: "amber" },
   };
 
+const INVOICE_FILTER_ITEMS = [
+  { value: "all", label: "All statuses" },
+  { value: "paid", label: "Paid" },
+  { value: "pending", label: "Pending" },
+  { value: "overdue", label: "Overdue" },
+];
+
 export function InvoicesScreen() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [deleting, setDeleting] = useState<Invoice | null>(null);
   const debouncedSearch = useDebouncedValue(search, 250);
@@ -47,6 +67,7 @@ export function InvoicesScreen() {
   const { data, isPending, isError, refetch } = useInvoices({
     page,
     search: debouncedSearch.trim() || undefined,
+    status: statusFilter,
   });
 
   const columns: DataColumn<Invoice>[] = [
@@ -134,6 +155,16 @@ export function InvoicesScreen() {
           searchPlaceholder="Search invoice or customer..."
           onAdd={() => setCreateOpen(true)}
           addLabel="New invoice"
+          filterSlot={
+            <StatusFilterSelect
+              items={INVOICE_FILTER_ITEMS}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+            />
+          }
         />
 
         <DataTable
@@ -144,7 +175,7 @@ export function InvoicesScreen() {
           isError={isError}
           onRetry={() => refetch()}
           errorTitle="Couldn't load invoices"
-          emptyTitle="No invoices found"
+          emptyTitle="No invoices match your filters"
           pagination={
             data
               ? {
@@ -164,8 +195,7 @@ export function InvoicesScreen() {
         open={Boolean(deleting)}
         onOpenChange={(open) => !open && setDeleting(null)}
         title={`Void ${deleting?.invoiceNumber ?? ""}?`}
-        description="Removes this invoice from the finance ledger."
-        confirmLabel="Void invoice"
+        description="Marks this invoice void and removes it from receivables."
         isPending={deleteInvoice.isPending}
         onConfirm={() => {
           if (!deleting) return;
@@ -186,9 +216,28 @@ function CreateInvoiceDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const create = useCreateInvoice();
+  const customers = useQuery(
+    customerQueries.list(clientHttp, { page: 1, search: "", status: "all" }),
+  );
+  const orders = useQuery(
+    orderQueries.list(clientHttp, { page: 1, search: "", status: "all" }),
+  );
+
+  const customerItems = (customers.data?.items ?? []).map((c) => ({
+    value: c.name,
+    label: `${c.name} (${c.company || c.email})`,
+  }));
+  const orderItems = (orders.data?.items ?? []).map((o) => ({
+    value: o.number,
+    label: `${o.number} · ${o.customer.name}`,
+  }));
+
   const [customerName, setCustomerName] = useState("");
-  const [orderNumber, setOrderNumber] = useState("#1001");
-  const [amountDollars, setAmountDollars] = useState("249");
+  const [orderNumber, setOrderNumber] = useState("");
+  const [amountRupees, setAmountRupees] = useState("4999");
+
+  const activeCustomer = customerName || customerItems[0]?.value || "";
+  const activeOrder = orderNumber || orderItems[0]?.value || "#1001";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -196,46 +245,64 @@ function CreateInvoiceDialog({
         <DialogHeader>
           <DialogTitle>Issue invoice</DialogTitle>
           <DialogDescription>
-            Create a customer invoice linked to an order.
+            Create an accounts receivable invoice linked to an order.
           </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={(event) => {
             event.preventDefault();
+            if (!activeCustomer) return;
             create.mutate(
               {
-                customerName,
-                orderNumber,
-                amountCents: Math.round((Number(amountDollars) || 50) * 100),
+                customerName: activeCustomer,
+                orderNumber: activeOrder,
+                amountCents: Math.round((Number(amountRupees) || 1000) * 100),
               },
               {
-                onSuccess: () => {
-                  setCustomerName("");
-                  onOpenChange(false);
-                },
+                onSuccess: () => onOpenChange(false),
               },
             );
           }}
           className="flex flex-col gap-4"
         >
           <div className="flex flex-col gap-2">
-            <Label htmlFor="inv-customer">Customer name</Label>
-            <Input
-              id="inv-customer"
-              placeholder="Ava Thompson"
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              required
-            />
+            <Label htmlFor="inv-customer">Customer</Label>
+            <Select
+              items={customerItems}
+              value={activeCustomer}
+              onValueChange={(val) => val && setCustomerName(val)}
+            >
+              <SelectTrigger id="inv-customer" className="w-full">
+                <SelectValue placeholder="Select customer" />
+              </SelectTrigger>
+              <SelectContent>
+                {customerItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="inv-order">Order #</Label>
-              <Input
-                id="inv-order"
-                value={orderNumber}
-                onChange={(e) => setOrderNumber(e.target.value)}
-              />
+              <Label htmlFor="inv-order">Linked order</Label>
+              <Select
+                items={orderItems}
+                value={activeOrder}
+                onValueChange={(val) => val && setOrderNumber(val)}
+              >
+                <SelectTrigger id="inv-order" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {orderItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="inv-amount">{moneyLabel("Amount")}</Label>
@@ -243,8 +310,8 @@ function CreateInvoiceDialog({
                 id="inv-amount"
                 type="number"
                 min="1"
-                value={amountDollars}
-                onChange={(e) => setAmountDollars(e.target.value)}
+                value={amountRupees}
+                onChange={(e) => setAmountRupees(e.target.value)}
               />
             </div>
           </div>
@@ -256,7 +323,10 @@ function CreateInvoiceDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={create.isPending}>
+            <Button
+              type="submit"
+              disabled={create.isPending || !activeCustomer}
+            >
               {create.isPending ? "Issuing..." : "Issue invoice"}
             </Button>
           </DialogFooter>

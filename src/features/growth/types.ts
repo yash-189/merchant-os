@@ -25,4 +25,5 @@ export interface Discount {
 export interface GrowthListParams {
   page: number;
   search?: string;
+  status?: string;
 }

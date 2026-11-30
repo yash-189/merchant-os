@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { DEFAULT_WAREHOUSE } from "@/shared/constants/commerce";
+import { DEFAULT_WAREHOUSE, WAREHOUSES } from "@/shared/constants/commerce";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { formatMoney, moneyLabel } from "@/shared/utils/formatMoney";
 import { ConfirmDialog } from "@/ui/components/feedback/ConfirmDialog";
@@ -10,6 +10,7 @@ import { type DataColumn, DataTable } from "@/ui/components/table/DataTable";
 import { DataToolbar } from "@/ui/components/table/DataToolbar";
 import { DateCell } from "@/ui/components/table/DateCell";
 import { DotStatus, type DotTone } from "@/ui/components/table/DotStatus";
+import { StatusFilterSelect } from "@/ui/components/table/StatusFilterSelect";
 import { Button } from "@/ui/primitives/button";
 import {
   Dialog,
@@ -22,10 +23,19 @@ import {
 import { Input } from "@/ui/primitives/input";
 import { Label } from "@/ui/primitives/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/ui/primitives/select";
+import {
   useCreatePurchaseOrder,
   useDeletePurchaseOrder,
   usePurchaseOrders,
+  useSuppliers,
   useUpdatePurchaseOrderStatus,
+  useWarehouseStock,
 } from "../hooks/useInventory";
 import type { PurchaseOrder, PurchaseOrderStatus } from "../types";
 
@@ -37,9 +47,20 @@ const PO_STATUS: Record<PurchaseOrderStatus, { label: string; tone: DotTone }> =
     delayed: { label: "Delayed", tone: "amber" },
   };
 
+const PO_FILTER_ITEMS = [
+  { value: "all", label: "All statuses" },
+  { value: "in_transit", label: "In Transit" },
+  { value: "delayed", label: "Delayed" },
+  { value: "received", label: "Received" },
+  { value: "draft", label: "Draft" },
+];
+
+const WAREHOUSE_ITEMS = WAREHOUSES.map((w) => ({ value: w, label: w }));
+
 export function PurchaseOrdersScreen() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [deleting, setDeleting] = useState<PurchaseOrder | null>(null);
   const debouncedSearch = useDebouncedValue(search, 250);
@@ -49,6 +70,7 @@ export function PurchaseOrdersScreen() {
   const { data, isPending, isError, refetch } = usePurchaseOrders({
     page,
     search: debouncedSearch.trim() || undefined,
+    status: statusFilter,
   });
 
   const columns: DataColumn<PurchaseOrder>[] = [
@@ -56,7 +78,16 @@ export function PurchaseOrdersScreen() {
     {
       id: "supplierName",
       header: "Supplier",
-      cell: (po) => po.supplierName,
+      cell: (po) => (
+        <div>
+          <div>{po.supplierName}</div>
+          {po.sku && (
+            <div className="font-mono text-muted-foreground text-xs">
+              SKU {po.sku}
+            </div>
+          )}
+        </div>
+      ),
     },
     { id: "warehouse", header: "Warehouse", cell: (po) => po.warehouse },
     {
@@ -130,9 +161,19 @@ export function PurchaseOrdersScreen() {
             setSearch(val);
             setPage(1);
           }}
-          searchPlaceholder="Search PO or supplier..."
+          searchPlaceholder="Search PO, SKU or supplier..."
           onAdd={() => setCreateOpen(true)}
           addLabel="New purchase order"
+          filterSlot={
+            <StatusFilterSelect
+              items={PO_FILTER_ITEMS}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+            />
+          }
         />
 
         <DataTable
@@ -143,7 +184,7 @@ export function PurchaseOrdersScreen() {
           isError={isError}
           onRetry={() => refetch()}
           errorTitle="Couldn't load purchase orders"
-          emptyTitle="No purchase orders found"
+          emptyTitle="No purchase orders match your filters"
           pagination={
             data
               ? {
@@ -161,12 +202,15 @@ export function PurchaseOrdersScreen() {
         />
       </div>
 
-      <CreatePoDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <CreatePurchaseOrderDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+      />
       <ConfirmDialog
         open={Boolean(deleting)}
         onOpenChange={(open) => !open && setDeleting(null)}
         title={`Delete ${deleting?.poNumber ?? ""}?`}
-        description="Removes this purchase order from your supplier ledger."
+        description="Removes this purchase order record."
         isPending={deletePo.isPending}
         onConfirm={() => {
           if (!deleting) return;
@@ -179,7 +223,7 @@ export function PurchaseOrdersScreen() {
   );
 }
 
-function CreatePoDialog({
+function CreatePurchaseOrderDialog({
   open,
   onOpenChange,
 }: {
@@ -187,10 +231,26 @@ function CreatePoDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const createPo = useCreatePurchaseOrder();
-  const [supplierName, setSupplierName] = useState("Northstar Textiles Ltd.");
+  const suppliers = useSuppliers({ page: 1 });
+  const stock = useWarehouseStock({ page: 1 });
+
+  const supplierOptions = (suppliers.data?.items ?? []).map((s) => ({
+    value: s.name,
+    label: s.name,
+  }));
+  const skuOptions = (stock.data?.items ?? []).map((item) => ({
+    value: item.sku,
+    label: `${item.sku} · ${item.productName}`,
+  }));
+
+  const [supplierName, setSupplierName] = useState("");
   const [warehouse, setWarehouse] = useState<string>(DEFAULT_WAREHOUSE);
+  const [sku, setSku] = useState("");
   const [itemsCount, setItemsCount] = useState("80");
-  const [totalDollars, setTotalDollars] = useState("85000");
+  const [totalAmount, setTotalAmount] = useState("85000");
+
+  const activeSupplier = supplierName || supplierOptions[0]?.value || "";
+  const activeSku = sku || skuOptions[0]?.value || "";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -198,42 +258,89 @@ function CreatePoDialog({
         <DialogHeader>
           <DialogTitle>New purchase order</DialogTitle>
           <DialogDescription>
-            Issue a restock purchase order to a supplier.
+            Issue a restock purchase order linked to a supplier and SKU.
           </DialogDescription>
         </DialogHeader>
         <form
           onSubmit={(event) => {
             event.preventDefault();
+            if (!activeSupplier) return;
             createPo.mutate(
               {
-                supplierName,
+                supplierName: activeSupplier,
                 warehouse,
-                itemsCount: Number(itemsCount) || 10,
-                totalCents: Math.round((Number(totalDollars) || 100) * 100),
+                sku: activeSku || undefined,
+                itemsCount: Number(itemsCount) || 50,
+                totalCents: Math.round((Number(totalAmount) || 50000) * 100),
               },
-              { onSuccess: () => onOpenChange(false) },
+              {
+                onSuccess: () => onOpenChange(false),
+              },
             );
           }}
           className="flex flex-col gap-4"
         >
           <div className="flex flex-col gap-2">
             <Label htmlFor="po-supplier">Supplier</Label>
-            <Input
-              id="po-supplier"
-              value={supplierName}
-              onChange={(e) => setSupplierName(e.target.value)}
-              required
-            />
+            <Select
+              items={supplierOptions}
+              value={activeSupplier}
+              onValueChange={(val) => val && setSupplierName(val)}
+            >
+              <SelectTrigger id="po-supplier" className="w-full">
+                <SelectValue placeholder="Select supplier" />
+              </SelectTrigger>
+              <SelectContent>
+                {supplierOptions.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="po-warehouse">Destination warehouse</Label>
-            <Input
-              id="po-warehouse"
-              value={warehouse}
-              onChange={(e) => setWarehouse(e.target.value)}
-              required
-            />
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="po-sku">Target SKU</Label>
+              <Select
+                items={skuOptions}
+                value={activeSku}
+                onValueChange={(val) => val && setSku(val)}
+              >
+                <SelectTrigger id="po-sku" className="w-full">
+                  <SelectValue placeholder="Select SKU" />
+                </SelectTrigger>
+                <SelectContent>
+                  {skuOptions.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="po-wh">Destination warehouse</Label>
+              <Select
+                items={WAREHOUSE_ITEMS}
+                value={warehouse}
+                onValueChange={(val) => val && setWarehouse(val)}
+              >
+                <SelectTrigger id="po-wh" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {WAREHOUSE_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="po-units">Units</Label>
@@ -251,8 +358,8 @@ function CreatePoDialog({
                 id="po-total"
                 type="number"
                 min="1"
-                value={totalDollars}
-                onChange={(e) => setTotalDollars(e.target.value)}
+                value={totalAmount}
+                onChange={(e) => setTotalAmount(e.target.value)}
               />
             </div>
           </div>
@@ -264,7 +371,10 @@ function CreatePoDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={createPo.isPending}>
+            <Button
+              type="submit"
+              disabled={createPo.isPending || !activeSupplier}
+            >
               {createPo.isPending ? "Creating..." : "Create PO"}
             </Button>
           </DialogFooter>

@@ -27,4 +27,5 @@ export interface Payout {
 export interface FinanceListParams {
   page: number;
   search?: string;
+  status?: string;
 }

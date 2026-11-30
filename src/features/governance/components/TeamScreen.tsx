@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { CheckCircle2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { UserAvatar } from "@/ui/components/avatar/UserAvatar";
@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/ui/components/feedback/ConfirmDialog";
 import { type DataColumn, DataTable } from "@/ui/components/table/DataTable";
 import { DataToolbar } from "@/ui/components/table/DataToolbar";
 import { DotStatus } from "@/ui/components/table/DotStatus";
+import { StatusFilterSelect } from "@/ui/components/table/StatusFilterSelect";
 import { Button } from "@/ui/primitives/button";
 import {
   Dialog,
@@ -27,6 +28,7 @@ import {
   SelectValue,
 } from "@/ui/primitives/select";
 import {
+  useActivateTeamMember,
   useInviteTeamMember,
   useRemoveTeamMember,
   useTeamMembers,
@@ -41,18 +43,27 @@ const ROLES = [
   { value: "Finance Analyst", label: "Finance Analyst" },
 ];
 
+const TEAM_FILTER_ITEMS = [
+  { value: "all", label: "All statuses" },
+  { value: "active", label: "Active" },
+  { value: "invited", label: "Invited" },
+];
+
 export function TeamScreen() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [removing, setRemoving] = useState<TeamMember | null>(null);
   const debouncedSearch = useDebouncedValue(search, 250);
   const updateRole = useUpdateTeamMemberRole();
+  const activateMember = useActivateTeamMember();
   const removeMember = useRemoveTeamMember();
 
   const { data, isPending, isError, refetch } = useTeamMembers({
     page,
     search: debouncedSearch.trim() || undefined,
+    status: statusFilter,
   });
 
   const columns: DataColumn<TeamMember>[] = [
@@ -72,6 +83,7 @@ export function TeamScreen() {
     {
       id: "role",
       header: "Role",
+      ignoreRowClick: true,
       cell: (member) => (
         <Select
           items={ROLES}
@@ -124,18 +136,31 @@ export function TeamScreen() {
     {
       id: "actions",
       header: <span className="sr-only">Actions</span>,
-      headerClassName: "w-12",
-      cellClassName: "text-right",
+      align: "right",
       cell: (member) => (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Remove ${member.name}`}
-          onClick={() => setRemoving(member)}
-        >
-          <Trash2 className="size-3.5" />
-        </Button>
+        <div className="flex justify-end gap-1">
+          {member.status === "invited" && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              disabled={activateMember.isPending}
+              onClick={() => activateMember.mutate(member.id)}
+            >
+              <CheckCircle2 className="size-3.5" />
+              <span>Activate</span>
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Remove ${member.name}`}
+            onClick={() => setRemoving(member)}
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
+        </div>
       ),
     },
   ];
@@ -154,6 +179,16 @@ export function TeamScreen() {
           searchPlaceholder="Search member or role..."
           onAdd={() => setInviteOpen(true)}
           addLabel="Invite member"
+          filterSlot={
+            <StatusFilterSelect
+              items={TEAM_FILTER_ITEMS}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+            />
+          }
         />
 
         <DataTable
@@ -164,7 +199,7 @@ export function TeamScreen() {
           isError={isError}
           onRetry={() => refetch()}
           errorTitle="Couldn't load team members"
-          emptyTitle="No team members found"
+          emptyTitle="No team members match your filters"
           pagination={
             data
               ? {
@@ -185,7 +220,6 @@ export function TeamScreen() {
         onOpenChange={(open) => !open && setRemoving(null)}
         title={`Remove ${removing?.name ?? ""}?`}
         description="Revokes workspace access for this team member."
-        confirmLabel="Remove"
         isPending={removeMember.isPending}
         onConfirm={() => {
           if (!removing) return;

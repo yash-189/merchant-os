@@ -1,5 +1,10 @@
 import { Endpoints, type Http } from "@/lib/http";
-import type { AuditEntry, GovernanceListParams, TeamMember } from "./types";
+import type {
+  AuditEntry,
+  GovernanceListParams,
+  MemberStatus,
+  TeamMember,
+} from "./types";
 
 export function listTeamMembers(http: Http, params: GovernanceListParams) {
   return http.getPage<TeamMember>(Endpoints.governance.team, { params });
@@ -12,8 +17,12 @@ export function inviteTeamMember(
   return http.post<TeamMember>(Endpoints.governance.team, input);
 }
 
-export function updateTeamMemberRole(http: Http, id: string, role: string) {
-  return http.patch<TeamMember>(Endpoints.governance.teamOne(id), { role });
+export function updateTeamMember(
+  http: Http,
+  id: string,
+  input: { role?: string; status?: MemberStatus; department?: string },
+) {
+  return http.patch<TeamMember>(Endpoints.governance.teamOne(id), input);
 }
 
 export function removeTeamMember(http: Http, id: string) {

@@ -2,12 +2,14 @@
 
 import { PackagePlus, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { DEFAULT_WAREHOUSE, WAREHOUSES } from "@/shared/constants/commerce";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { ConfirmDialog } from "@/ui/components/feedback/ConfirmDialog";
 import { type DataColumn, DataTable } from "@/ui/components/table/DataTable";
 import { DataToolbar } from "@/ui/components/table/DataToolbar";
 import { DateCell } from "@/ui/components/table/DateCell";
 import { DotStatus, type DotTone } from "@/ui/components/table/DotStatus";
+import { StatusFilterSelect } from "@/ui/components/table/StatusFilterSelect";
 import { Button } from "@/ui/primitives/button";
 import {
   Dialog,
@@ -20,6 +22,14 @@ import {
 import { Input } from "@/ui/primitives/input";
 import { Label } from "@/ui/primitives/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/ui/primitives/select";
+import {
+  useCreateStockItem,
   useDeleteStockItem,
   useRestockItem,
   useUpdateStockItem,
@@ -33,9 +43,20 @@ const STOCK_STATUS: Record<StockStatus, { label: string; tone: DotTone }> = {
   out_of_stock: { label: "Out of Stock", tone: "muted" },
 };
 
+const STOCK_FILTER_ITEMS = [
+  { value: "all", label: "All statuses" },
+  { value: "healthy", label: "Healthy" },
+  { value: "low_stock", label: "Low Stock" },
+  { value: "out_of_stock", label: "Out of Stock" },
+];
+
+const WAREHOUSE_ITEMS = WAREHOUSES.map((w) => ({ value: w, label: w }));
+
 export function StockScreen() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<WarehouseStock | null>(null);
   const [deleting, setDeleting] = useState<WarehouseStock | null>(null);
   const debouncedSearch = useDebouncedValue(search, 250);
@@ -45,6 +66,7 @@ export function StockScreen() {
   const { data, isPending, isError, refetch } = useWarehouseStock({
     page,
     search: debouncedSearch.trim() || undefined,
+    status: statusFilter,
   });
 
   const columns: DataColumn<WarehouseStock>[] = [
@@ -87,6 +109,7 @@ export function StockScreen() {
       id: "actions",
       header: <span className="sr-only">Actions</span>,
       align: "right",
+      ignoreRowClick: true,
       cell: (item) => (
         <div className="flex justify-end gap-1">
           <Button
@@ -136,6 +159,18 @@ export function StockScreen() {
             setPage(1);
           }}
           searchPlaceholder="Search SKU or warehouse..."
+          onAdd={() => setCreateOpen(true)}
+          addLabel="Add warehouse SKU"
+          filterSlot={
+            <StatusFilterSelect
+              items={STOCK_FILTER_ITEMS}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+            />
+          }
         />
 
         <DataTable
@@ -146,7 +181,8 @@ export function StockScreen() {
           isError={isError}
           onRetry={() => refetch()}
           errorTitle="Couldn't load warehouse stock"
-          emptyTitle="No inventory records found"
+          emptyTitle="No inventory records match your filters"
+          onRowClick={setEditing}
           pagination={
             data
               ? {
@@ -161,6 +197,7 @@ export function StockScreen() {
         />
       </div>
 
+      <CreateStockDialog open={createOpen} onOpenChange={setCreateOpen} />
       {editing && (
         <AdjustStockDialog
           key={editing.id}
@@ -185,6 +222,136 @@ export function StockScreen() {
   );
 }
 
+function CreateStockDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const create = useCreateStockItem();
+  const [sku, setSku] = useState("");
+  const [productName, setProductName] = useState("");
+  const [warehouse, setWarehouse] = useState<string>(DEFAULT_WAREHOUSE);
+  const [onHand, setOnHand] = useState("40");
+  const [reorderPoint, setReorderPoint] = useState("15");
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Add warehouse SKU</DialogTitle>
+          <DialogDescription>
+            Allocate inventory to a MerchantOS fulfillment center.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            create.mutate(
+              {
+                sku,
+                productName,
+                warehouse,
+                onHand: Number(onHand) || 0,
+                reorderPoint: Number(reorderPoint) || 10,
+              },
+              {
+                onSuccess: () => {
+                  setSku("");
+                  setProductName("");
+                  onOpenChange(false);
+                },
+              },
+            );
+          }}
+          className="flex flex-col gap-4"
+        >
+          <div className="grid grid-cols-[120px_1fr] gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="new-stk-sku">SKU</Label>
+              <Input
+                id="new-stk-sku"
+                placeholder="BW-109"
+                className="font-mono"
+                value={sku}
+                onChange={(e) => setSku(e.target.value)}
+                required
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="new-stk-name">Product name</Label>
+              <Input
+                id="new-stk-name"
+                placeholder="Oxford Utility Jacket"
+                value={productName}
+                onChange={(e) => setProductName(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="new-stk-wh">Warehouse</Label>
+            <Select
+              items={WAREHOUSE_ITEMS}
+              value={warehouse}
+              onValueChange={(val) => val && setWarehouse(val)}
+            >
+              <SelectTrigger id="new-stk-wh" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {WAREHOUSE_ITEMS.map((wh) => (
+                  <SelectItem key={wh.value} value={wh.value}>
+                    {wh.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="new-stk-onhand">On hand units</Label>
+              <Input
+                id="new-stk-onhand"
+                type="number"
+                min="0"
+                value={onHand}
+                onChange={(e) => setOnHand(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="new-stk-reorder">Reorder threshold</Label>
+              <Input
+                id="new-stk-reorder"
+                type="number"
+                min="1"
+                value={reorderPoint}
+                onChange={(e) => setReorderPoint(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={create.isPending}>
+              {create.isPending ? "Adding..." : "Add stock record"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function AdjustStockDialog({
   item,
   onClose,
@@ -193,7 +360,9 @@ function AdjustStockDialog({
   onClose: () => void;
 }) {
   const update = useUpdateStockItem();
+  const [warehouse, setWarehouse] = useState(item.warehouse);
   const [onHand, setOnHand] = useState(String(item.onHand));
+  const [reserved, setReserved] = useState(String(item.reserved));
   const [reorderPoint, setReorderPoint] = useState(String(item.reorderPoint));
 
   return (
@@ -209,7 +378,9 @@ function AdjustStockDialog({
             update.mutate(
               {
                 id: item.id,
+                warehouse,
                 onHand: Number(onHand) || 0,
+                reserved: Number(reserved) || 0,
                 reorderPoint: Number(reorderPoint) || 1,
               },
               { onSuccess: onClose },
@@ -217,9 +388,28 @@ function AdjustStockDialog({
           }}
           className="flex flex-col gap-4"
         >
-          <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="stk-wh">Warehouse</Label>
+            <Select
+              items={WAREHOUSE_ITEMS}
+              value={warehouse}
+              onValueChange={(val) => val && setWarehouse(val)}
+            >
+              <SelectTrigger id="stk-wh" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {WAREHOUSE_ITEMS.map((wh) => (
+                  <SelectItem key={wh.value} value={wh.value}>
+                    {wh.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="stk-onhand">On hand units</Label>
+              <Label htmlFor="stk-onhand">On hand</Label>
               <Input
                 id="stk-onhand"
                 type="number"
@@ -229,7 +419,17 @@ function AdjustStockDialog({
               />
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="stk-reorder">Reorder threshold</Label>
+              <Label htmlFor="stk-reserved">Reserved</Label>
+              <Input
+                id="stk-reserved"
+                type="number"
+                min="0"
+                value={reserved}
+                onChange={(e) => setReserved(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="stk-reorder">Reorder min</Label>
               <Input
                 id="stk-reorder"
                 type="number"

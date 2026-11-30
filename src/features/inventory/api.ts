@@ -4,11 +4,25 @@ import type {
   PurchaseOrder,
   PurchaseOrderStatus,
   Supplier,
+  SupplierStatus,
   WarehouseStock,
 } from "./types";
 
 export function listWarehouseStock(http: Http, params: InventoryListParams) {
   return http.getPage<WarehouseStock>(Endpoints.inventory.stock, { params });
+}
+
+export function createStockItem(
+  http: Http,
+  input: {
+    sku: string;
+    productName: string;
+    warehouse: string;
+    onHand: number;
+    reorderPoint: number;
+  },
+) {
+  return http.post<WarehouseStock>(Endpoints.inventory.stock, input);
 }
 
 export function restockItem(http: Http, id: string) {
@@ -18,7 +32,12 @@ export function restockItem(http: Http, id: string) {
 export function updateStockItem(
   http: Http,
   id: string,
-  input: { onHand?: number; reorderPoint?: number },
+  input: {
+    onHand?: number;
+    reserved?: number;
+    reorderPoint?: number;
+    warehouse?: string;
+  },
 ) {
   return http.patch<WarehouseStock>(Endpoints.inventory.stockOne(id), input);
 }
@@ -38,6 +57,7 @@ export function createPurchaseOrder(
   input: {
     supplierName: string;
     warehouse: string;
+    sku?: string;
     itemsCount: number;
     totalCents: number;
   },
@@ -73,6 +93,20 @@ export function createSupplier(
   },
 ) {
   return http.post<Supplier>(Endpoints.inventory.suppliers, input);
+}
+
+export function updateSupplier(
+  http: Http,
+  id: string,
+  input: {
+    name?: string;
+    contactEmail?: string;
+    region?: string;
+    leadTimeDays?: number;
+    status?: SupplierStatus;
+  },
+) {
+  return http.patch<Supplier>(Endpoints.inventory.supplierOne(id), input);
 }
 
 export function deleteSupplier(http: Http, id: string) {

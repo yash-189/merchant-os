@@ -1,11 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { orderKeys } from "@/features/orders";
 import { workspaceKeys } from "@/features/workspace";
 import { clientHttp } from "@/lib/http";
 import { toast } from "@/lib/toast";
 import {
   createInvoice,
+  createPayout,
   deleteInvoice,
   updateInvoiceStatus,
   updatePayoutStatus,
@@ -43,6 +45,7 @@ export function useUpdateInvoiceStatus() {
       updateInvoiceStatus(clientHttp, id, status),
     onSuccess: (inv) => {
       queryClient.invalidateQueries({ queryKey: financeKeys.all });
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
       queryClient.invalidateQueries({ queryKey: workspaceKeys.all });
       toast.success(`${inv.invoiceNumber} marked ${inv.status}.`);
     },
@@ -66,6 +69,24 @@ export function useDeleteInvoice() {
 
 export function usePayouts(params: FinanceListParams) {
   return useQuery(financeQueries.payouts(clientHttp, params));
+}
+
+export function useCreatePayout() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: {
+      channel: string;
+      destination: string;
+      grossCents: number;
+    }) => createPayout(clientHttp, input),
+    onSuccess: (payout) => {
+      queryClient.invalidateQueries({ queryKey: financeKeys.all });
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.all });
+      toast.success(`Initiated ${payout.batchNumber}.`);
+    },
+    onError: () => toast.error("Couldn't initiate payout."),
+  });
 }
 
 export function useUpdatePayoutStatus() {

@@ -4,11 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { workspaceKeys } from "@/features/workspace";
 import { clientHttp } from "@/lib/http";
 import { toast } from "@/lib/toast";
-import {
-  inviteTeamMember,
-  removeTeamMember,
-  updateTeamMemberRole,
-} from "../api";
+import { inviteTeamMember, removeTeamMember, updateTeamMember } from "../api";
 import { governanceKeys, governanceQueries } from "../queries";
 import type { GovernanceListParams } from "../types";
 
@@ -40,13 +36,28 @@ export function useUpdateTeamMemberRole() {
 
   return useMutation({
     mutationFn: ({ id, role }: { id: string; role: string }) =>
-      updateTeamMemberRole(clientHttp, id, role),
+      updateTeamMember(clientHttp, id, { role }),
     onSuccess: (member) => {
       queryClient.invalidateQueries({ queryKey: governanceKeys.all });
       queryClient.invalidateQueries({ queryKey: workspaceKeys.all });
       toast.success(`Updated ${member.name} to ${member.role}.`);
     },
     onError: () => toast.error("Couldn't update role."),
+  });
+}
+
+export function useActivateTeamMember() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      updateTeamMember(clientHttp, id, { status: "active" }),
+    onSuccess: (member) => {
+      queryClient.invalidateQueries({ queryKey: governanceKeys.all });
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.all });
+      toast.success(`${member.name} is now active.`);
+    },
+    onError: () => toast.error("Couldn't activate member."),
   });
 }
 

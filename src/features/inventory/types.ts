@@ -34,6 +34,7 @@ export interface PurchaseOrder {
   poNumber: string;
   supplierName: string;
   warehouse: string;
+  sku?: string;
   itemsCount: number;
   totalCents: number;
   expectedDate: string;

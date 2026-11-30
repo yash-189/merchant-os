@@ -10,10 +10,15 @@ import {
   deleteCampaign,
   deleteDiscount,
   toggleDiscount,
-  updateCampaignStatus,
+  updateCampaign,
+  updateDiscount,
 } from "../api";
 import { growthKeys, growthQueries } from "../queries";
-import type { CampaignStatus, GrowthListParams } from "../types";
+import type {
+  CampaignStatus,
+  DiscountStatus,
+  GrowthListParams,
+} from "../types";
 
 export function useCampaigns(params: GrowthListParams) {
   return useQuery(growthQueries.campaigns(clientHttp, params));
@@ -37,16 +42,28 @@ export function useCreateCampaign() {
   });
 }
 
-export function useUpdateCampaignStatus() {
+export function useUpdateCampaign() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: CampaignStatus }) =>
-      updateCampaignStatus(clientHttp, id, status),
+    mutationFn: ({
+      id,
+      values,
+    }: {
+      id: string;
+      values: {
+        name?: string;
+        channel?: string;
+        spendCents?: number;
+        revenueCents?: number;
+        conversions?: number;
+        status?: CampaignStatus;
+      };
+    }) => updateCampaign(clientHttp, id, values),
     onSuccess: (cmp) => {
       queryClient.invalidateQueries({ queryKey: growthKeys.all });
       queryClient.invalidateQueries({ queryKey: workspaceKeys.all });
-      toast.success(`${cmp.name} is now ${cmp.status}.`);
+      toast.success(`Updated ${cmp.name}.`);
     },
     onError: () => toast.error("Couldn't update campaign."),
   });
@@ -86,6 +103,32 @@ export function useCreateDiscount() {
       toast.success(`Created coupon ${discount.code}.`);
     },
     onError: () => toast.error("Couldn't create discount."),
+  });
+}
+
+export function useUpdateDiscount() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      values,
+    }: {
+      id: string;
+      values: {
+        code?: string;
+        description?: string;
+        discountLabel?: string;
+        usageLimit?: number;
+        status?: DiscountStatus;
+      };
+    }) => updateDiscount(clientHttp, id, values),
+    onSuccess: (discount) => {
+      queryClient.invalidateQueries({ queryKey: growthKeys.all });
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.all });
+      toast.success(`Updated coupon ${discount.code}.`);
+    },
+    onError: () => toast.error("Couldn't update discount."),
   });
 }
 
