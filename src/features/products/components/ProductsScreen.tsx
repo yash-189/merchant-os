@@ -1,6 +1,6 @@
 "use client";
 
-import { ListFilter, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -11,14 +11,8 @@ import { ConfirmDialog } from "@/ui/components/feedback/ConfirmDialog";
 import { type DataColumn, DataTable } from "@/ui/components/table/DataTable";
 import { DataToolbar } from "@/ui/components/table/DataToolbar";
 import { DotStatus } from "@/ui/components/table/DotStatus";
+import { StatusFilterSelect } from "@/ui/components/table/StatusFilterSelect";
 import { Button } from "@/ui/primitives/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/ui/primitives/select";
 import { PRODUCT_CATEGORIES, PRODUCT_STATUS_META } from "../constants";
 import { useDeleteProduct } from "../hooks/useCreateProduct";
 import { useProducts } from "../hooks/useProducts";
@@ -161,25 +155,12 @@ export function ProductsScreen() {
           onAdd={() => router.push(Routes.productNew)}
           addLabel="Add product"
           filterSlot={
-            <Select
+            <StatusFilterSelect
               items={CATEGORY_FILTER_ITEMS}
               value={category ?? "all"}
-              onValueChange={(value) =>
-                value && updateQuery({ category: value })
-              }
-            >
-              <SelectTrigger className="h-8 gap-1.5 border-transparent bg-transparent px-2 text-xs shadow-none hover:bg-foreground/5">
-                <ListFilter className="size-3.5 text-foreground/70" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CATEGORY_FILTER_ITEMS.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              ariaLabel="Filter by category"
+              onChange={(value) => updateQuery({ category: value })}
+            />
           }
         />
 

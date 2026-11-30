@@ -1,6 +1,6 @@
 "use client";
 
-import { ListFilter, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -12,14 +12,8 @@ import { ConfirmDialog } from "@/ui/components/feedback/ConfirmDialog";
 import { type DataColumn, DataTable } from "@/ui/components/table/DataTable";
 import { DataToolbar } from "@/ui/components/table/DataToolbar";
 import { DateCell } from "@/ui/components/table/DateCell";
+import { StatusFilterSelect } from "@/ui/components/table/StatusFilterSelect";
 import { Button } from "@/ui/primitives/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/ui/primitives/select";
 import { ORDER_STATUS_FILTERS } from "../constants";
 import { useDeleteOrder, useOrders } from "../hooks/useOrders";
 import type {
@@ -199,29 +193,16 @@ function OrdersContent() {
         addLabel="New order"
         onToggleSort={() => toggleSort("date")}
         filterSlot={
-          <Select
+          <StatusFilterSelect
             items={STATUS_ITEMS}
             value={filters.status}
-            onValueChange={(value) => {
-              if (!value) return;
+            onChange={(value) =>
               navigateWith({
                 status: value as OrderStatusFilter,
                 page: 1,
-              });
-            }}
-          >
-            <SelectTrigger className="h-8 gap-1.5 border-transparent bg-transparent px-2 text-xs shadow-none hover:bg-foreground/5">
-              <ListFilter className="size-3.5 text-foreground/70" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_ITEMS.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              })
+            }
+          />
         }
       />
 

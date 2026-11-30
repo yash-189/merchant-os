@@ -1,16 +1,9 @@
 "use client";
 
-import { ListFilter } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { DataToolbar } from "@/ui/components/table/DataToolbar";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/ui/primitives/select";
+import { StatusFilterSelect } from "@/ui/components/table/StatusFilterSelect";
 import { SEARCH_DEBOUNCE_MS } from "../constants";
 import type { CustomerFilters, CustomerStatusFilter } from "../types";
 
@@ -48,28 +41,13 @@ export function CustomerToolbar({
       onAdd={onAdd}
       addLabel="Add customer"
       filterSlot={
-        <Select
+        <StatusFilterSelect
           items={STATUS_OPTIONS}
           value={filters.status}
-          onValueChange={(status) => {
-            if (status) onChange({ status });
-          }}
-        >
-          <SelectTrigger
-            aria-label="Filter by status"
-            className="h-8 gap-1.5 border-transparent bg-transparent px-2 text-xs shadow-none hover:bg-foreground/5"
-          >
-            <ListFilter className="size-3.5 text-foreground/70" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onChange={(status) =>
+            onChange({ status: status as CustomerStatusFilter })
+          }
+        />
       }
     />
   );

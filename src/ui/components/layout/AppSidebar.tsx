@@ -88,7 +88,7 @@ export function AppSidebar({
       <aside
         aria-label="Primary Navigation"
         className={cn(
-          "fixed top-0 left-0 z-50 flex h-dvh w-52 shrink-0 flex-col border-border border-r bg-background transition-transform duration-200 ease-out md:static md:translate-x-0",
+          "fixed top-0 left-0 z-50 flex h-dvh w-52 shrink-0 flex-col border-border border-r bg-background transition-transform duration-200 ease-out md:sticky md:top-0 md:z-auto md:translate-x-0",
           isMobileOpen ? "translate-x-0" : "-translate-x-full",
           !isDesktopOpen && "md:hidden",
         )}
