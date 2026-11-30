@@ -175,6 +175,7 @@ function OrdersContent() {
             size="icon-sm"
             aria-label={`Delete order ${order.number}`}
             onClick={() => setDeleting(order)}
+            className="text-muted-foreground hover:text-destructive"
           >
             <Trash2 className="size-3.5" />
           </Button>

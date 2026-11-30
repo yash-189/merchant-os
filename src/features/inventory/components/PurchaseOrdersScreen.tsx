@@ -142,6 +142,7 @@ export function PurchaseOrdersScreen() {
             size="icon-sm"
             aria-label={`Delete ${po.poNumber}`}
             onClick={() => setDeleting(po)}
+            className="text-muted-foreground hover:text-destructive"
           >
             <Trash2 className="size-3.5" />
           </Button>

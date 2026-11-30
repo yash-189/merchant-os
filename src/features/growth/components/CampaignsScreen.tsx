@@ -156,6 +156,7 @@ export function CampaignsScreen() {
               size="icon-sm"
               aria-label={`Edit ${campaign.name}`}
               onClick={() => setEditing(campaign)}
+              className="text-muted-foreground hover:text-foreground"
             >
               <Pencil className="size-3.5" />
             </Button>
@@ -165,6 +166,7 @@ export function CampaignsScreen() {
               size="icon-sm"
               aria-label={`Delete ${campaign.name}`}
               onClick={() => setDeleting(campaign)}
+              className="text-muted-foreground hover:text-destructive"
             >
               <Trash2 className="size-3.5" />
             </Button>

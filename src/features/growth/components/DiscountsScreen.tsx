@@ -124,6 +124,7 @@ export function DiscountsScreen() {
             size="icon-sm"
             aria-label={`Edit ${discount.code}`}
             onClick={() => setEditing(discount)}
+            className="text-muted-foreground hover:text-foreground"
           >
             <Pencil className="size-3.5" />
           </Button>
@@ -133,6 +134,7 @@ export function DiscountsScreen() {
             size="icon-sm"
             aria-label={`Delete ${discount.code}`}
             onClick={() => setDeleting(discount)}
+            className="text-muted-foreground hover:text-destructive"
           >
             <Trash2 className="size-3.5" />
           </Button>

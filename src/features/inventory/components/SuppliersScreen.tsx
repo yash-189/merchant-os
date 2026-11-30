@@ -128,6 +128,7 @@ export function SuppliersScreen() {
             size="icon-sm"
             aria-label={`Edit ${supplier.name}`}
             onClick={() => setEditing(supplier)}
+            className="text-muted-foreground hover:text-foreground"
           >
             <Pencil className="size-3.5" />
           </Button>
@@ -137,6 +138,7 @@ export function SuppliersScreen() {
             size="icon-sm"
             aria-label={`Remove ${supplier.name}`}
             onClick={() => setDeleting(supplier)}
+            className="text-muted-foreground hover:text-destructive"
           >
             <Trash2 className="size-3.5" />
           </Button>

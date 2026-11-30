@@ -157,6 +157,7 @@ export function TeamScreen() {
             size="icon-sm"
             aria-label={`Remove ${member.name}`}
             onClick={() => setRemoving(member)}
+            className="text-muted-foreground hover:text-destructive"
           >
             <Trash2 className="size-3.5" />
           </Button>

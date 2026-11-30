@@ -133,6 +133,7 @@ export function InvoicesScreen() {
             size="icon-sm"
             aria-label={`Void ${invoice.invoiceNumber}`}
             onClick={() => setDeleting(invoice)}
+            className="text-muted-foreground hover:text-destructive"
           >
             <Trash2 className="size-3.5" />
           </Button>
