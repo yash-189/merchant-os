@@ -50,10 +50,10 @@ export const REVENUE_BY_LOCATION: MockLocationRevenue[] = [
 ];
 
 export const TOTAL_SALES_BREAKDOWN: MockSalesChannel[] = [
-  { name: "Direct", amount: 300.56, colorToken: "primary" },
-  { name: "Affiliate", amount: 135.18, colorToken: "indigo" },
-  { name: "Sponsored", amount: 154.02, colorToken: "sky" },
-  { name: "E-mail", amount: 48.96, colorToken: "mint" },
+  { name: "Direct", amount: 2_48_500, colorToken: "primary" },
+  { name: "Affiliate", amount: 1_12_400, colorToken: "indigo" },
+  { name: "Sponsored", amount: 1_28_900, colorToken: "sky" },
+  { name: "E-mail", amount: 42_600, colorToken: "mint" },
 ];
 
 export const ANALYTICS_TRAFFIC_SOURCES = [
@@ -61,22 +61,32 @@ export const ANALYTICS_TRAFFIC_SOURCES = [
     source: "Organic Search",
     sessions: 42_180,
     conversionRate: 4.2,
-    revenue: 18_420,
+    revenue: 14_82_000,
   },
-  { source: "Direct", sessions: 28_940, conversionRate: 5.1, revenue: 14_890 },
+  {
+    source: "Direct",
+    sessions: 28_940,
+    conversionRate: 5.1,
+    revenue: 11_94_000,
+  },
   {
     source: "Paid Social",
     sessions: 19_350,
     conversionRate: 2.9,
-    revenue: 8_240,
+    revenue: 6_58_000,
   },
   {
     source: "Email Campaigns",
     sessions: 11_420,
     conversionRate: 6.4,
-    revenue: 9_610,
+    revenue: 7_69_000,
   },
-  { source: "Referral", sessions: 8_760, conversionRate: 3.7, revenue: 4_350 },
+  {
+    source: "Referral",
+    sessions: 8_760,
+    conversionRate: 3.7,
+    revenue: 3_48_000,
+  },
 ];
 
 export const ANALYTICS_FUNNEL = [

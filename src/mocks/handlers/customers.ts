@@ -1,4 +1,5 @@
 import { HttpResponse, http } from "msw";
+import { recordWorkspaceEvent } from "../audit";
 import { currentUser } from "../auth";
 import type { MockCustomer } from "../data/customers";
 import { db } from "../db";
@@ -56,7 +57,8 @@ export function customerHandlers(baseUrl: string) {
     }),
 
     http.post(`${baseUrl}/customers`, async ({ request }) => {
-      if (!currentUser(request)) return unauthorized();
+      const actor = currentUser(request);
+      if (!actor) return unauthorized();
       const input = (await request.json()) as CustomerInput;
       const errors = validate(input);
       if (errors.length) {
@@ -76,11 +78,20 @@ export function customerHandlers(baseUrl: string) {
         createdAt: new Date().toISOString(),
       };
       db.customers.unshift(customer);
+      recordWorkspaceEvent({
+        actor: actor.name,
+        action: "Added customer",
+        resource: customer.name,
+        href: "/customers",
+        activityKind: "create",
+        notificationKind: "user",
+      });
       return ok(customer, { status: 201 });
     }),
 
     http.patch(`${baseUrl}/customers/:id`, async ({ request, params }) => {
-      if (!currentUser(request)) return unauthorized();
+      const actor = currentUser(request);
+      if (!actor) return unauthorized();
       const customer = db.customers.find((c) => c.id === params.id);
       if (!customer) return notFound();
       const input = (await request.json()) as CustomerInput;
@@ -97,14 +108,32 @@ export function customerHandlers(baseUrl: string) {
         ...input,
         ...(input.email && { email: input.email.trim().toLowerCase() }),
       });
+      recordWorkspaceEvent({
+        actor: actor.name,
+        action: "Updated customer",
+        resource: customer.name,
+        href: "/customers",
+        activityKind: "update",
+        notificationKind: "user",
+      });
       return ok(customer);
     }),
 
     http.delete(`${baseUrl}/customers/:id`, ({ request, params }) => {
-      if (!currentUser(request)) return unauthorized();
+      const actor = currentUser(request);
+      if (!actor) return unauthorized();
       const index = db.customers.findIndex((c) => c.id === params.id);
       if (index === -1) return notFound();
-      db.customers.splice(index, 1);
+      const [removed] = db.customers.splice(index, 1);
+      recordWorkspaceEvent({
+        actor: actor.name,
+        action: "Deleted customer",
+        resource: removed.name,
+        href: "/customers",
+        activityKind: "delete",
+        notificationKind: "user",
+        severity: "warning",
+      });
       return new HttpResponse(null, { status: 204 });
     }),
   ];

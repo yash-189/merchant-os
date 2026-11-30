@@ -1,4 +1,5 @@
 import { http } from "msw";
+import { formatCount, formatCurrencyAmount } from "@/shared/utils/formatMoney";
 import { currentUser } from "../auth";
 import {
   ANALYTICS_FUNNEL,
@@ -34,7 +35,7 @@ export function dashboardHandlers(baseUrl: string) {
           {
             id: "customers",
             title: "Customers",
-            value: (3757 + db.customers.length).toLocaleString("en-US"),
+            value: formatCount(3757 + db.customers.length),
             change: "+11.01%",
             trend: "up",
             variant: "primary",
@@ -42,7 +43,7 @@ export function dashboardHandlers(baseUrl: string) {
           {
             id: "orders",
             title: "Orders",
-            value: (1187 + db.orders.length).toLocaleString("en-US"),
+            value: formatCount(1187 + db.orders.length),
             change: "-0.03%",
             trend: "down",
             variant: "secondary",
@@ -50,7 +51,7 @@ export function dashboardHandlers(baseUrl: string) {
           {
             id: "revenue",
             title: "Revenue",
-            value: "$695",
+            value: formatCurrencyAmount(582_110),
             change: "+15.03%",
             trend: "up",
             variant: "secondary",
@@ -66,8 +67,8 @@ export function dashboardHandlers(baseUrl: string) {
         ],
         projections: PROJECTIONS_VS_ACTUALS,
         revenue: {
-          currentWeekTotal: 58_211,
-          previousWeekTotal: 68_768,
+          currentWeekTotal: 582_110,
+          previousWeekTotal: 498_760,
           series: REVENUE_SERIES,
         },
         locations: REVENUE_BY_LOCATION,
@@ -83,7 +84,7 @@ export function dashboardHandlers(baseUrl: string) {
         summary: {
           sessions: 110_650,
           conversionRate: 4.42,
-          averageOrderValueCents: 11_480,
+          averageOrderValueCents: 348_500,
           repeatCustomerRate: 34.8,
         },
         trafficSources: ANALYTICS_TRAFFIC_SOURCES,

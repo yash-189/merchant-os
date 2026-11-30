@@ -28,7 +28,7 @@ export const orders: MockOrder[] = Array.from({ length: 32 }, (_, i) => ({
   number: `#${1000 + i + 1}`,
   customerId: customers[(i * 7) % customers.length].id,
   status: STATUSES[i % STATUSES.length],
-  total: 4900 + ((i * 3719) % 45000),
+  total: 169_900 + ((i * 37_190) % 650_000),
   createdAt: new Date(SEED_DATE - i * 17 * HOUR_MS).toISOString(),
 }));
 
