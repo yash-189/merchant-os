@@ -5,19 +5,23 @@ import { resolveBreadcrumbs } from "./navigation";
 describe("resolveBreadcrumbs", () => {
   it("resolves section and page for app routes", () => {
     expect(resolveBreadcrumbs(Routes.dashboard)).toEqual({
-      section: "Dashboards",
+      section: "Operations",
       page: "Default",
     });
     expect(resolveBreadcrumbs(Routes.orders)).toEqual({
-      section: "eCommerce",
+      section: "Commerce",
       page: "Orders",
     });
-    expect(resolveBreadcrumbs(Routes.products)).toEqual({
-      section: "eCommerce",
-      page: "Products",
+    expect(resolveBreadcrumbs(Routes.purchaseOrders)).toEqual({
+      section: "Inventory",
+      page: "Purchase Orders",
+    });
+    expect(resolveBreadcrumbs(Routes.invoices)).toEqual({
+      section: "Finance",
+      page: "Invoices",
     });
     expect(resolveBreadcrumbs(Routes.settings)).toEqual({
-      section: "Workspace",
+      section: "Account",
       page: "Settings",
     });
   });

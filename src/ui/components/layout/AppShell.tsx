@@ -8,22 +8,49 @@ import { RightActivityPanel } from "./RightActivityPanel";
 
 interface AppShellProps {
   children: React.ReactNode;
+  rightPanel: React.ReactNode;
   logoutAction: () => Promise<void>;
 }
 
-export function AppShell({ children, logoutAction }: AppShellProps) {
-  const [isLeftOpen, setIsLeftOpen] = useState(true);
-  const [isRightOpen, setIsRightOpen] = useState(true);
+export function AppShell({
+  children,
+  rightPanel,
+  logoutAction,
+}: AppShellProps) {
+  const [isLeftDesktopOpen, setIsLeftDesktopOpen] = useState(true);
+  const [isLeftMobileOpen, setIsLeftMobileOpen] = useState(false);
+  const [isRightDesktopOpen, setIsRightDesktopOpen] = useState(true);
+  const [isRightMobileOpen, setIsRightMobileOpen] = useState(false);
+
+  const toggleLeft = () => {
+    if (window.innerWidth < 768) {
+      setIsLeftMobileOpen((prev) => !prev);
+      return;
+    }
+    setIsLeftDesktopOpen((prev) => !prev);
+  };
+
+  const toggleRight = () => {
+    if (window.innerWidth < 1280) {
+      setIsRightMobileOpen((prev) => !prev);
+      return;
+    }
+    setIsRightDesktopOpen((prev) => !prev);
+  };
 
   return (
     <div className="flex min-h-dvh w-full bg-background text-foreground">
-      <AppSidebar isOpen={isLeftOpen} onClose={() => setIsLeftOpen(false)} />
+      <AppSidebar
+        isDesktopOpen={isLeftDesktopOpen}
+        isMobileOpen={isLeftMobileOpen}
+        onCloseMobile={() => setIsLeftMobileOpen(false)}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader
-          onToggleLeft={() => setIsLeftOpen((prev) => !prev)}
-          onToggleRight={() => setIsRightOpen((prev) => !prev)}
-          isRightOpen={isRightOpen}
+          onToggleLeft={toggleLeft}
+          onToggleRight={toggleRight}
+          isRightOpen={isRightDesktopOpen}
           logoutAction={logoutAction}
         />
 
@@ -33,9 +60,12 @@ export function AppShell({ children, logoutAction }: AppShellProps) {
       </div>
 
       <RightActivityPanel
-        isOpen={isRightOpen}
-        onClose={() => setIsRightOpen(false)}
-      />
+        isDesktopOpen={isRightDesktopOpen}
+        isMobileOpen={isRightMobileOpen}
+        onCloseMobile={() => setIsRightMobileOpen(false)}
+      >
+        {rightPanel}
+      </RightActivityPanel>
     </div>
   );
 }

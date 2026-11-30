@@ -7,11 +7,20 @@ export const Routes = {
   order: (id: string) => `/orders/${encodeURIComponent(id)}`,
   analytics: "/analytics",
   products: "/products",
+  productNew: "/products/new",
+  product: (id: string) => `/products/${encodeURIComponent(id)}`,
+  inventory: "/inventory",
+  purchaseOrders: "/inventory/purchase-orders",
+  suppliers: "/inventory/suppliers",
+  invoices: "/finance",
+  payouts: "/finance/payouts",
+  campaigns: "/campaigns",
+  discounts: "/discounts",
+  team: "/team",
+  auditLog: "/audit-log",
   settings: "/settings",
-  // Must match the app/api/backend folder.
   backendApi: "/api/backend",
   authRefresh: "/api/auth/refresh",
-  // Must match the app/api/mock folder.
   mockApi: "/api/mock",
 } as const;
 
@@ -21,5 +30,11 @@ export const SIGNED_IN_ROUTES = [
   Routes.orders,
   Routes.analytics,
   Routes.products,
+  Routes.inventory,
+  Routes.invoices,
+  Routes.campaigns,
+  Routes.discounts,
+  Routes.team,
+  Routes.auditLog,
   Routes.settings,
 ] as const;

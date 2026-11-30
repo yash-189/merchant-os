@@ -1,14 +1,15 @@
 "use client";
 
 import {
-  BarChart3,
+  Boxes,
   ChevronDown,
   ChevronRight,
-  Package,
+  Megaphone,
   PieChart,
   Settings,
+  ShieldCheck,
   ShoppingBag,
-  Users,
+  Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -18,6 +19,7 @@ import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { MerchantOSLogo } from "@/ui/components/brand/MerchantOSLogo";
 import {
+  type NavIconKey,
   type NavItemConfig,
   SIDEBAR_FAVORITES,
   SIDEBAR_RECENTLY,
@@ -25,20 +27,26 @@ import {
 } from "./navigation";
 
 interface AppSidebarProps {
-  isOpen: boolean;
-  onClose: () => void;
+  isDesktopOpen: boolean;
+  isMobileOpen: boolean;
+  onCloseMobile: () => void;
 }
 
-const ICONS = {
+const ICONS: Record<NavIconKey, typeof PieChart> = {
   pie: PieChart,
   bag: ShoppingBag,
-  users: Users,
-  chart: BarChart3,
-  package: Package,
+  boxes: Boxes,
+  wallet: Wallet,
+  megaphone: Megaphone,
+  shield: ShieldCheck,
   settings: Settings,
-} as const;
+};
 
-export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
+export function AppSidebar({
+  isDesktopOpen,
+  isMobileOpen,
+  onCloseMobile,
+}: AppSidebarProps) {
   const pathname = usePathname();
   const [activeTab, setActiveTab] = useState<"favorites" | "recently">(
     "favorites",
@@ -68,45 +76,47 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
 
   return (
     <>
-      {isOpen && (
+      {isMobileOpen && (
         <button
           type="button"
           aria-label="Close navigation sidebar"
-          onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/25 backdrop-blur-xs md:hidden"
+          onClick={onCloseMobile}
+          className="fixed inset-0 z-40 bg-black/20 backdrop-blur-xs md:hidden"
         />
       )}
 
       <aside
         aria-label="Primary Navigation"
         className={cn(
-          "fixed top-0 left-0 z-50 flex h-dvh w-56 flex-col border-r bg-sidebar transition-transform duration-200 ease-out md:static md:translate-x-0",
-          isOpen ? "translate-x-0" : "-translate-x-full md:hidden",
+          "fixed top-0 left-0 z-50 flex h-dvh w-52 shrink-0 flex-col border-border border-r bg-background transition-transform duration-200 ease-out md:static md:translate-x-0",
+          isMobileOpen ? "translate-x-0" : "-translate-x-full",
+          !isDesktopOpen && "md:hidden",
         )}
       >
-        <div className="flex h-17 shrink-0 items-center gap-2.5 px-5">
+        <div className="flex shrink-0 items-center gap-2 p-4">
           <Link
             href={Routes.dashboard}
-            className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2"
+            onClick={onCloseMobile}
+            className="flex items-center gap-2 rounded focus-visible:outline-2"
           >
             <MerchantOSLogo className="size-6" />
-            <span className="font-semibold text-sm tracking-tight">
+            <span className="font-normal text-sm tracking-tight">
               {site.name}
             </span>
           </Link>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-6">
-          <section className="space-y-1">
-            <div className="flex items-center gap-2 px-2 pb-1">
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
+          <section className="flex flex-col gap-1 pb-2">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setActiveTab("favorites")}
                 className={cn(
-                  "rounded px-1.5 py-0.5 text-sm transition-colors",
+                  "rounded px-2 py-1 text-sm transition-colors",
                   activeTab === "favorites"
-                    ? "text-foreground/50"
-                    : "text-foreground/25 hover:text-foreground/45",
+                    ? "font-medium text-foreground/80"
+                    : "text-muted-foreground hover:text-foreground/75",
                 )}
               >
                 Favorites
@@ -115,10 +125,10 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
                 type="button"
                 onClick={() => setActiveTab("recently")}
                 className={cn(
-                  "rounded px-1.5 py-0.5 text-sm transition-colors",
+                  "rounded px-2 py-1 text-sm transition-colors",
                   activeTab === "recently"
-                    ? "text-foreground/50"
-                    : "text-foreground/25 hover:text-foreground/45",
+                    ? "font-medium text-foreground/80"
+                    : "text-muted-foreground hover:text-foreground/75",
                 )}
               >
                 Recently
@@ -129,21 +139,21 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
               <Link
                 key={link.name}
                 href={link.href}
-                onClick={onClose}
+                onClick={onCloseMobile}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors hover:bg-sidebar-accent",
+                  "flex items-center gap-2 rounded-lg px-2 py-1 text-sm transition-colors hover:bg-sidebar-accent",
                   isRouteActive(link.href) && "bg-sidebar-accent font-medium",
                 )}
               >
-                <span className="size-1.5 shrink-0 rounded-full bg-foreground/25" />
+                <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground/50" />
                 <span>{link.name}</span>
               </Link>
             ))}
           </section>
 
           {SIDEBAR_SECTIONS.map((section) => (
-            <section key={section.id} className="space-y-1">
-              <p className="px-2.5 pb-1 text-muted-foreground text-xs">
+            <section key={section.id} className="flex flex-col gap-1 pb-2">
+              <p className="pl-3 font-medium text-muted-foreground text-xs">
                 {section.title}
               </p>
               {section.items.map((item) => (
@@ -153,7 +163,7 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
                   isExpanded={Boolean(expanded[item.id])}
                   isRouteActive={isRouteActive}
                   onToggle={() => toggleGroup(item.id)}
-                  onNavigate={onClose}
+                  onNavigate={onCloseMobile}
                 />
               ))}
             </section>
@@ -188,19 +198,19 @@ function SidebarNavItem({
         <button
           type="button"
           onClick={onToggle}
-          className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-sidebar-accent"
+          className="flex w-full items-center gap-1 rounded-lg px-2 py-1 text-sm transition-colors hover:bg-foreground/5"
         >
           {isExpanded ? (
-            <ChevronDown className="size-3.5 shrink-0 text-foreground/35" />
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
           ) : (
-            <ChevronRight className="size-3.5 shrink-0 text-foreground/35" />
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
           )}
-          <Icon className="size-4 shrink-0 text-foreground/80" />
+          <Icon className="size-4 shrink-0" />
           <span className="truncate">{item.name}</span>
         </button>
 
         {isExpanded && (
-          <div className="mt-0.5 space-y-0.5 pl-6">
+          <div className="mt-0.5 space-y-0.5">
             {item.children.map((child) => {
               const active = isRouteActive(child.href);
               return (
@@ -209,8 +219,8 @@ function SidebarNavItem({
                   href={child.href}
                   onClick={onNavigate}
                   className={cn(
-                    "relative flex items-center rounded-lg px-3 py-1.5 text-sm transition-colors hover:bg-sidebar-accent",
-                    active && "bg-sidebar-accent font-medium",
+                    "relative flex items-center rounded-lg py-1 pr-2 pl-10 text-sm transition-colors hover:bg-foreground/5",
+                    active && "bg-foreground/5",
                   )}
                 >
                   {active && (
@@ -234,14 +244,14 @@ function SidebarNavItem({
       href={href}
       onClick={onNavigate}
       className={cn(
-        "relative flex items-center gap-2 rounded-lg py-1.5 pr-2.5 pl-6 text-sm transition-colors hover:bg-sidebar-accent",
-        active && "bg-sidebar-accent font-medium",
+        "relative flex items-center gap-1.5 rounded-lg py-1 pr-2 pl-7 text-sm transition-colors hover:bg-foreground/5",
+        active && "bg-foreground/5",
       )}
     >
       {active && (
         <span className="absolute top-1/2 left-0 h-4 w-1 -translate-y-1/2 rounded-full bg-primary" />
       )}
-      <Icon className="size-4 shrink-0 text-foreground/80" />
+      <Icon className="size-4 shrink-0" />
       <span className="truncate">{item.name}</span>
     </Link>
   );

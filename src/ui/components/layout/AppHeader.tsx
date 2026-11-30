@@ -89,7 +89,7 @@ export function AppHeader({
             onChange={(event) => setSearchValue(event.target.value)}
             placeholder="Search orders..."
             aria-label="Search orders"
-            className="h-7 w-40 rounded-lg bg-secondary pr-8 pl-8 text-xs outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+            className="h-7 w-40 rounded-md bg-secondary pr-8 pl-8 text-xs outline-none transition-colors placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
           />
           <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[10px] text-muted-foreground">
             ⌘/
