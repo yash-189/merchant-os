@@ -2,7 +2,13 @@
 
 import { useTheme } from "next-themes";
 import { useState } from "react";
+import {
+  useUpdateWorkspaceSettings,
+  useWorkspaceSettings,
+  type WorkspaceSettings,
+} from "@/features/workspace";
 import { toast } from "@/lib/toast";
+import { WAREHOUSES } from "@/shared/constants/commerce";
 import { Button } from "@/ui/primitives/button";
 import { Card, CardContent } from "@/ui/primitives/card";
 import { Input } from "@/ui/primitives/input";
@@ -14,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/ui/primitives/select";
+import { Skeleton } from "@/ui/primitives/skeleton";
 
 const THEME_OPTIONS = [
   { value: "system", label: "System" },
@@ -21,16 +28,46 @@ const THEME_OPTIONS = [
   { value: "dark", label: "Dark" },
 ];
 
+const WAREHOUSE_ITEMS = WAREHOUSES.map((w) => ({ value: w, label: w }));
+
 export function SettingsScreen() {
+  const { data, isPending } = useWorkspaceSettings();
+
+  if (isPending || !data) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-80 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  return <SettingsForm initial={data} />;
+}
+
+function SettingsForm({ initial }: { initial: WorkspaceSettings }) {
   const { theme = "system", setTheme } = useTheme();
-  const [displayName, setDisplayName] = useState("MerchantOS Admin");
-  const [workspaceName, setWorkspaceName] = useState("MerchantOS Store");
-  const [orderAlerts, setOrderAlerts] = useState(true);
-  const [weeklyDigest, setWeeklyDigest] = useState(true);
+  const update = useUpdateWorkspaceSettings();
+
+  const [displayName, setDisplayName] = useState(initial.displayName);
+  const [workspaceName, setWorkspaceName] = useState(initial.workspaceName);
+  const [gstRatePercent, setGstRatePercent] = useState(
+    String(initial.gstRatePercent),
+  );
+  const [defaultWarehouse, setDefaultWarehouse] = useState(
+    initial.defaultWarehouse,
+  );
+  const [orderAlerts, setOrderAlerts] = useState(initial.orderAlerts);
+  const [weeklyDigest, setWeeklyDigest] = useState(initial.weeklyDigest);
 
   const handleSaveProfile = (event: React.FormEvent) => {
     event.preventDefault();
-    toast.success("Workspace settings saved.");
+    update.mutate({
+      displayName,
+      workspaceName,
+      gstRatePercent: Number(gstRatePercent) || 0,
+      defaultWarehouse,
+    });
   };
 
   return (
@@ -38,8 +75,8 @@ export function SettingsScreen() {
       <div>
         <h1 className="font-semibold text-sm tracking-tight">Settings</h1>
         <p className="text-muted-foreground text-xs">
-          Manage workspace profile, theme appearance, and notification
-          preferences.
+          Manage workspace profile, default operations config, theme appearance,
+          and notification preferences.
         </p>
       </div>
 
@@ -67,9 +104,45 @@ export function SettingsScreen() {
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="settings-warehouse">Default Warehouse</Label>
+                  <Select
+                    items={WAREHOUSE_ITEMS}
+                    value={defaultWarehouse}
+                    onValueChange={(value) =>
+                      value && setDefaultWarehouse(value)
+                    }
+                  >
+                    <SelectTrigger id="settings-warehouse" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {WAREHOUSE_ITEMS.map((item) => (
+                        <SelectItem key={item.value} value={item.value}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="settings-gst">GST Rate (%)</Label>
+                  <Input
+                    id="settings-gst"
+                    type="number"
+                    min="0"
+                    max="28"
+                    value={gstRatePercent}
+                    onChange={(event) => setGstRatePercent(event.target.value)}
+                  />
+                </div>
+              </div>
+
               <div className="pt-2">
-                <Button type="submit" size="sm">
-                  Save changes
+                <Button type="submit" disabled={update.isPending}>
+                  {update.isPending ? "Saving..." : "Save changes"}
                 </Button>
               </div>
             </form>
@@ -116,8 +189,9 @@ export function SettingsScreen() {
                   type="checkbox"
                   checked={orderAlerts}
                   onChange={(event) => {
-                    setOrderAlerts(event.target.checked);
-                    toast.success("Notification preference updated.");
+                    const next = event.target.checked;
+                    setOrderAlerts(next);
+                    update.mutate({ orderAlerts: next });
                   }}
                   className="size-4 accent-primary"
                 />
@@ -129,8 +203,9 @@ export function SettingsScreen() {
                   type="checkbox"
                   checked={weeklyDigest}
                   onChange={(event) => {
-                    setWeeklyDigest(event.target.checked);
-                    toast.success("Notification preference updated.");
+                    const next = event.target.checked;
+                    setWeeklyDigest(next);
+                    update.mutate({ weeklyDigest: next });
                   }}
                   className="size-4 accent-primary"
                 />

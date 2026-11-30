@@ -29,3 +29,12 @@ export interface WorkspaceFeed {
   contacts: WorkspaceContact[];
   unreadCount: number;
 }
+
+export interface WorkspaceSettings {
+  displayName: string;
+  workspaceName: string;
+  gstRatePercent: number;
+  defaultWarehouse: string;
+  orderAlerts: boolean;
+  weeklyDigest: boolean;
+}
