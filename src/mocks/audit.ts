@@ -27,6 +27,7 @@ export function recordWorkspaceEvent({
     actor,
     action,
     resource,
+    href,
     ipAddress: "127.0.0.1",
     timestamp: now,
     severity,

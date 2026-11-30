@@ -12,6 +12,7 @@ export const Endpoints = {
   },
   workspace: {
     feed: "/workspace/feed",
+    settings: "/workspace/settings",
     readNotification: (id: string) =>
       `/workspace/notifications/${encodeURIComponent(id)}/read`,
     readAllNotifications: "/workspace/notifications/read-all",

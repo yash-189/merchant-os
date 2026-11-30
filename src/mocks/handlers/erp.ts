@@ -15,6 +15,12 @@ import type {
 import { db } from "../db";
 import { paginate } from "../paginate";
 import { fail, ok } from "../respond";
+import {
+  deriveWarehouseStatus,
+  receivePurchaseOrderStock,
+  syncOrderFromInvoice,
+  syncProductFromStock,
+} from "./erpEffects";
 
 const unauthorized = () => fail(401, "UNAUTHORIZED", "Sign in to continue.");
 const notFound = (message: string) => fail(404, "NOT_FOUND", message);
@@ -37,12 +43,6 @@ function filterBySearch<T>(
   );
 }
 
-function stockStatus(onHand: number, reorderPoint: number) {
-  if (onHand <= 0) return "out_of_stock" as const;
-  if (onHand <= reorderPoint) return "low_stock" as const;
-  return "healthy" as const;
-}
-
 export function erpHandlers(baseUrl: string) {
   return [
     http.get(`${baseUrl}/inventory/stock`, ({ request }) => {
@@ -58,6 +58,45 @@ export function erpHandlers(baseUrl: string) {
       return ok(items, { meta });
     }),
 
+    http.post(`${baseUrl}/inventory/stock`, async ({ request }) => {
+      const actor = currentUser(request);
+      if (!actor) return unauthorized();
+      const body = (await request.json()) as Partial<MockWarehouseStock>;
+      if (!body.sku?.trim() || !body.productName?.trim()) {
+        return fail(
+          422,
+          "VALIDATION_FAILED",
+          "SKU and product name are required.",
+        );
+      }
+      const onHand = Math.max(0, body.onHand ?? 0);
+      const reorderPoint = Math.max(1, body.reorderPoint ?? 10);
+      const item: MockWarehouseStock = {
+        id: `stk_${crypto.randomUUID().slice(0, 8)}`,
+        sku: body.sku.trim().toUpperCase(),
+        productName: body.productName.trim(),
+        warehouse:
+          (body.warehouse as MockWarehouseStock["warehouse"]) ||
+          DEFAULT_WAREHOUSE,
+        onHand,
+        reserved: Math.max(0, body.reserved ?? 0),
+        reorderPoint,
+        status: deriveWarehouseStatus(onHand, reorderPoint),
+        updatedAt: new Date().toISOString(),
+      };
+      db.warehouseStock.unshift(item);
+      syncProductFromStock(item);
+      recordWorkspaceEvent({
+        actor: actor.name,
+        action: "Added warehouse stock SKU",
+        resource: `${item.sku} (${item.warehouse})`,
+        href: "/inventory",
+        activityKind: "create",
+        notificationKind: "stock",
+      });
+      return ok(item, { status: 201 });
+    }),
+
     http.post(
       `${baseUrl}/inventory/stock/:id/restock`,
       ({ request, params }) => {
@@ -66,8 +105,9 @@ export function erpHandlers(baseUrl: string) {
         const stock = db.warehouseStock.find((row) => row.id === params.id);
         if (!stock) return notFound("Stock item not found.");
         stock.onHand += 25;
-        stock.status = stockStatus(stock.onHand, stock.reorderPoint);
+        stock.status = deriveWarehouseStatus(stock.onHand, stock.reorderPoint);
         stock.updatedAt = new Date().toISOString();
+        syncProductFromStock(stock);
         recordWorkspaceEvent({
           actor: actor.name,
           action: "Restocked +25 units",
@@ -88,16 +128,23 @@ export function erpHandlers(baseUrl: string) {
         const stock = db.warehouseStock.find((row) => row.id === params.id);
         if (!stock) return notFound("Stock item not found.");
         const body = (await request.json()) as Partial<
-          Pick<MockWarehouseStock, "onHand" | "reorderPoint" | "warehouse">
+          Pick<
+            MockWarehouseStock,
+            "onHand" | "reserved" | "reorderPoint" | "warehouse"
+          >
         >;
         if (typeof body.onHand === "number")
           stock.onHand = Math.max(0, body.onHand);
+        if (typeof body.reserved === "number") {
+          stock.reserved = Math.max(0, body.reserved);
+        }
         if (typeof body.reorderPoint === "number") {
           stock.reorderPoint = Math.max(1, body.reorderPoint);
         }
         if (body.warehouse) stock.warehouse = body.warehouse;
-        stock.status = stockStatus(stock.onHand, stock.reorderPoint);
+        stock.status = deriveWarehouseStatus(stock.onHand, stock.reorderPoint);
         stock.updatedAt = new Date().toISOString();
+        syncProductFromStock(stock);
         recordWorkspaceEvent({
           actor: actor.name,
           action: "Adjusted warehouse stock",
@@ -134,7 +181,7 @@ export function erpHandlers(baseUrl: string) {
       const matches = filterBySearch(
         db.purchaseOrders,
         params,
-        (row) => [row.poNumber, row.supplierName, row.warehouse],
+        (row) => [row.poNumber, row.supplierName, row.warehouse, row.sku ?? ""],
         (row) => row.status,
       );
       const { items, meta } = paginate(matches, params);
@@ -153,6 +200,7 @@ export function erpHandlers(baseUrl: string) {
         poNumber: `#PO-${4082 + db.purchaseOrders.length}`,
         supplierName: body.supplierName.trim(),
         warehouse: body.warehouse?.trim() || DEFAULT_WAREHOUSE,
+        sku: body.sku?.trim().toUpperCase() || undefined,
         itemsCount: body.itemsCount ?? 50,
         totalCents: body.totalCents ?? 125_000,
         expectedDate:
@@ -179,8 +227,12 @@ export function erpHandlers(baseUrl: string) {
         if (!actor) return unauthorized();
         const po = db.purchaseOrders.find((row) => row.id === params.id);
         if (!po) return notFound("Purchase order not found.");
+        const previousStatus = po.status;
         const body = (await request.json()) as Partial<MockPurchaseOrder>;
         Object.assign(po, body);
+        if (previousStatus !== "received" && po.status === "received") {
+          receivePurchaseOrderStock(po);
+        }
         recordWorkspaceEvent({
           actor: actor.name,
           action: `Updated PO status (${po.status})`,
@@ -241,7 +293,7 @@ export function erpHandlers(baseUrl: string) {
           body.code?.trim().toUpperCase() || `SUP-${225 + db.suppliers.length}`,
         name: body.name.trim(),
         contactEmail: body.contactEmail.trim().toLowerCase(),
-        region: body.region?.trim() || "United States",
+        region: body.region?.trim() || "India",
         leadTimeDays: body.leadTimeDays ?? 10,
         activeSkus: body.activeSkus ?? 5,
         status: body.status ?? "active",
@@ -256,6 +308,33 @@ export function erpHandlers(baseUrl: string) {
       });
       return ok(supplier, { status: 201 });
     }),
+
+    http.patch(
+      `${baseUrl}/inventory/suppliers/:id`,
+      async ({ request, params }) => {
+        const actor = currentUser(request);
+        if (!actor) return unauthorized();
+        const supplier = db.suppliers.find((row) => row.id === params.id);
+        if (!supplier) return notFound("Supplier not found.");
+        const body = (await request.json()) as Partial<MockSupplier>;
+        Object.assign(supplier, {
+          ...body,
+          ...(body.name && { name: body.name.trim() }),
+          ...(body.contactEmail && {
+            contactEmail: body.contactEmail.trim().toLowerCase(),
+          }),
+          ...(body.region && { region: body.region.trim() }),
+        });
+        recordWorkspaceEvent({
+          actor: actor.name,
+          action: "Updated supplier",
+          resource: supplier.name,
+          href: "/inventory/suppliers",
+          activityKind: "update",
+        });
+        return ok(supplier);
+      },
+    ),
 
     http.delete(`${baseUrl}/inventory/suppliers/:id`, ({ request, params }) => {
       const actor = currentUser(request);
@@ -302,10 +381,11 @@ export function erpHandlers(baseUrl: string) {
         issuedAt: new Date().toISOString(),
         dueDate:
           body.dueDate || new Date(Date.now() + 14 * 86400_000).toISOString(),
-        amountCents: body.amountCents ?? 25_000,
+        amountCents: body.amountCents ?? 250_000,
         status: body.status ?? "pending",
       };
       db.invoices.unshift(invoice);
+      syncOrderFromInvoice(invoice);
       recordWorkspaceEvent({
         actor: actor.name,
         action: "Issued invoice",
@@ -325,6 +405,7 @@ export function erpHandlers(baseUrl: string) {
         if (!invoice) return notFound("Invoice not found.");
         const body = (await request.json()) as Partial<MockInvoice>;
         Object.assign(invoice, body);
+        syncOrderFromInvoice(invoice);
         recordWorkspaceEvent({
           actor: actor.name,
           action: `Marked invoice ${invoice.status}`,
@@ -364,6 +445,34 @@ export function erpHandlers(baseUrl: string) {
       );
       const { items, meta } = paginate(matches, params);
       return ok(items, { meta });
+    }),
+
+    http.post(`${baseUrl}/finance/payouts`, async ({ request }) => {
+      const actor = currentUser(request);
+      if (!actor) return unauthorized();
+      const body = (await request.json()) as Partial<MockPayout>;
+      const grossCents = Math.max(10_000, body.grossCents ?? 2_500_000);
+      const feesCents = Math.round(grossCents * 0.015);
+      const payout: MockPayout = {
+        id: `payb_${crypto.randomUUID().slice(0, 8)}`,
+        batchNumber: `STL-2026-${119 + db.payouts.length}`,
+        channel: body.channel ?? "Razorpay",
+        destination: body.destination?.trim() || "HDFC Corporate ••4821",
+        grossCents,
+        feesCents,
+        netCents: grossCents - feesCents,
+        settledAt: new Date(Date.now() + 2 * 86400_000).toISOString(),
+        status: "processing",
+      };
+      db.payouts.unshift(payout);
+      recordWorkspaceEvent({
+        actor: actor.name,
+        action: "Initiated settlement payout",
+        resource: payout.batchNumber,
+        href: "/finance/payouts",
+        activityKind: "create",
+      });
+      return ok(payout, { status: 201 });
     }),
 
     http.patch(
@@ -410,7 +519,7 @@ export function erpHandlers(baseUrl: string) {
         id: `cmp_${crypto.randomUUID().slice(0, 8)}`,
         name: body.name.trim(),
         channel: body.channel ?? "Meta Ads",
-        spendCents: body.spendCents ?? 100_000,
+        spendCents: body.spendCents ?? 1_500_000,
         revenueCents: body.revenueCents ?? 0,
         conversions: body.conversions ?? 0,
         status: body.status ?? "active",
@@ -437,7 +546,7 @@ export function erpHandlers(baseUrl: string) {
         Object.assign(campaign, body);
         recordWorkspaceEvent({
           actor: actor.name,
-          action: `Set campaign ${campaign.status}`,
+          action: `Updated campaign (${campaign.status})`,
           resource: campaign.name,
           href: "/campaigns",
           activityKind: "update",
@@ -504,6 +613,29 @@ export function erpHandlers(baseUrl: string) {
       });
       return ok(discount, { status: 201 });
     }),
+
+    http.patch(
+      `${baseUrl}/growth/discounts/:id`,
+      async ({ request, params }) => {
+        const actor = currentUser(request);
+        if (!actor) return unauthorized();
+        const discount = db.discounts.find((row) => row.id === params.id);
+        if (!discount) return notFound("Discount not found.");
+        const body = (await request.json()) as Partial<MockDiscount>;
+        Object.assign(discount, {
+          ...body,
+          ...(body.code && { code: body.code.trim().toUpperCase() }),
+        });
+        recordWorkspaceEvent({
+          actor: actor.name,
+          action: "Updated coupon",
+          resource: discount.code,
+          href: "/discounts",
+          activityKind: "update",
+        });
+        return ok(discount);
+      },
+    ),
 
     http.patch(
       `${baseUrl}/growth/discounts/:id/toggle`,
@@ -591,9 +723,15 @@ export function erpHandlers(baseUrl: string) {
         if (!member) return notFound("Member not found.");
         const body = (await request.json()) as Partial<MockTeamMember>;
         Object.assign(member, body);
+        if (body.status === "active") {
+          member.lastActive = "Just now";
+        }
         recordWorkspaceEvent({
           actor: actor.name,
-          action: `Updated role to ${member.role}`,
+          action:
+            body.status === "active"
+              ? "Activated team member"
+              : `Updated role to ${member.role}`,
           resource: member.name,
           href: "/team",
           activityKind: "update",

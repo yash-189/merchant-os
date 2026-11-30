@@ -26,6 +26,7 @@ export interface MockPurchaseOrder {
   poNumber: string;
   supplierName: string;
   warehouse: string;
+  sku?: string;
   itemsCount: number;
   totalCents: number;
   expectedDate: string;
@@ -91,6 +92,7 @@ export interface MockAuditEntry {
   actor: string;
   action: string;
   resource: string;
+  href?: string;
   ipAddress: string;
   timestamp: string;
   severity: "info" | "warning" | "critical";
@@ -214,6 +216,7 @@ export const purchaseOrders: MockPurchaseOrder[] = [
     poNumber: "#PO-4081",
     supplierName: "Northstar Textiles Ltd.",
     warehouse: "US-East (Newark)",
+    sku: "BW-103",
     itemsCount: 120,
     totalCents: 18_400_000,
     expectedDate: "2026-12-06T00:00:00.000Z",
@@ -224,6 +227,7 @@ export const purchaseOrders: MockPurchaseOrder[] = [
     poNumber: "#PO-4080",
     supplierName: "Pacific Loom Apparel",
     warehouse: "US-West (Oakland)",
+    sku: "BW-106",
     itemsCount: 80,
     totalCents: 14_650_000,
     expectedDate: "2026-12-03T00:00:00.000Z",
@@ -234,6 +238,7 @@ export const purchaseOrders: MockPurchaseOrder[] = [
     poNumber: "#PO-4079",
     supplierName: "Atelier Milan Footwear",
     warehouse: "EU-Central (Berlin)",
+    sku: "BW-105",
     itemsCount: 45,
     totalCents: 9_850_000,
     expectedDate: "2026-11-28T00:00:00.000Z",
@@ -244,6 +249,7 @@ export const purchaseOrders: MockPurchaseOrder[] = [
     poNumber: "#PO-4078",
     supplierName: "Nordic Craft Outerwear",
     warehouse: "EU-Central (Berlin)",
+    sku: "BW-108",
     itemsCount: 60,
     totalCents: 21_200_000,
     expectedDate: "2026-12-12T00:00:00.000Z",
@@ -467,6 +473,7 @@ export const auditLogs: MockAuditEntry[] = [
     actor: "Operations Admin",
     action: "Updated order status to Shipped",
     resource: "Order #1003",
+    href: "/orders/ord_003",
     ipAddress: "192.168.10.24",
     timestamp: "2026-11-30T19:12:00.000Z",
     severity: "info",
@@ -476,6 +483,7 @@ export const auditLogs: MockAuditEntry[] = [
     actor: "Catalog Manager",
     action: "Adjusted warehouse stock (+25 units)",
     resource: "SKU BW-103",
+    href: "/inventory",
     ipAddress: "192.168.10.41",
     timestamp: "2026-11-30T17:45:00.000Z",
     severity: "info",
@@ -485,6 +493,7 @@ export const auditLogs: MockAuditEntry[] = [
     actor: "Operations Admin",
     action: "Flagged delayed vendor shipment",
     resource: "PO #4080",
+    href: "/inventory/purchase-orders",
     ipAddress: "192.168.10.24",
     timestamp: "2026-11-30T15:30:00.000Z",
     severity: "warning",
@@ -494,6 +503,7 @@ export const auditLogs: MockAuditEntry[] = [
     actor: "System Policy",
     action: "Blocked login after 5 failed attempts",
     resource: "auth/login",
+    href: "/team",
     ipAddress: "203.0.113.19",
     timestamp: "2026-11-30T11:05:00.000Z",
     severity: "critical",

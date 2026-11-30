@@ -20,11 +20,19 @@ interface AccessSession {
   expiresAt: number;
 }
 
-const DB_SEED_VERSION = "merchantos-v6";
+const DB_SEED_VERSION = "merchantos-v7";
 
 function createDb() {
   return {
     version: DB_SEED_VERSION,
+    settings: {
+      displayName: "MerchantOS Admin",
+      workspaceName: "MerchantOS Store",
+      gstRatePercent: 12,
+      defaultWarehouse: "US-East (Newark)",
+      orderAlerts: true,
+      weeklyDigest: true,
+    },
     users: structuredClone(users),
     customers: structuredClone(customers),
     orders: structuredClone(orders),
