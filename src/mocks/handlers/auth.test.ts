@@ -19,8 +19,11 @@ const post = (path: string, body: unknown) =>
   });
 
 describe("mock auth handlers", () => {
-  it("issues tokens for the demo account", async () => {
-    const response = await post("/auth/login", DEMO_CREDENTIALS);
+  it("issues tokens for the demo account even with mixed casing or whitespace", async () => {
+    const response = await post("/auth/login", {
+      email: `  ${DEMO_CREDENTIALS.email.toUpperCase()} `,
+      password: DEMO_CREDENTIALS.password,
+    });
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body.data).toEqual({
@@ -38,6 +41,21 @@ describe("mock auth handlers", () => {
     expect(await response.json()).toMatchObject({
       success: false,
       errorCode: "INVALID_CREDENTIALS",
+    });
+  });
+
+  it("rate-limits after 5 consecutive failed attempts", async () => {
+    for (let i = 0; i < 5; i += 1) {
+      await post("/auth/login", {
+        email: DEMO_CREDENTIALS.email,
+        password: "wrong-password",
+      });
+    }
+    const blocked = await post("/auth/login", DEMO_CREDENTIALS);
+    expect(blocked.status).toBe(429);
+    expect(await blocked.json()).toMatchObject({
+      success: false,
+      errorCode: "TOO_MANY_REQUESTS",
     });
   });
 

@@ -11,11 +11,11 @@ const needsSession = (pathname: string) =>
   );
 
 export function proxy(request: NextRequest) {
-  if (
-    needsSession(request.nextUrl.pathname) &&
-    !request.cookies.has(SessionCookie.refresh)
-  ) {
-    return NextResponse.redirect(new URL(Routes.login, request.url));
+  const { pathname, search } = request.nextUrl;
+  if (needsSession(pathname) && !request.cookies.has(SessionCookie.refresh)) {
+    const loginUrl = new URL(Routes.login, request.url);
+    loginUrl.searchParams.set("next", `${pathname}${search}`);
+    return NextResponse.redirect(loginUrl);
   }
   return NextResponse.next();
 }

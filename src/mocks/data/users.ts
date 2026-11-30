@@ -1,17 +1,17 @@
-import { DEMO_CREDENTIALS } from "../constants";
+import { DEMO_ACCOUNTS } from "../constants";
 
 export interface MockUser {
   id: string;
   name: string;
+  role: string;
   email: string;
   password: string;
 }
 
-export const users: MockUser[] = [
-  {
-    id: "usr_demo",
-    name: "Demo User",
-    email: DEMO_CREDENTIALS.email,
-    password: DEMO_CREDENTIALS.password,
-  },
-];
+export const users: MockUser[] = DEMO_ACCOUNTS.map((account) => ({
+  id: account.id,
+  name: account.name,
+  role: account.role,
+  email: account.email,
+  password: account.password,
+}));

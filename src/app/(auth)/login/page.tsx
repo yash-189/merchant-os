@@ -1,29 +1,49 @@
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
 import { LoginForm } from "@/features/auth";
 import { env } from "@/lib/env";
+import { Routes } from "@/lib/routes";
 import { site } from "@/lib/site";
-import { DEMO_CREDENTIALS } from "@/mocks/constants";
+import { DEMO_ACCOUNTS } from "@/mocks/constants";
 import { MerchantOSLogo } from "@/ui/components/brand/MerchantOSLogo";
+import { ThemeToggle } from "@/ui/components/theme/ThemeToggle";
+import { Skeleton } from "@/ui/primitives/skeleton";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default function LoginPage() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6">
-      <div className="flex items-center gap-2.5">
-        <MerchantOSLogo className="size-7" />
-        <span className="font-semibold text-base tracking-tight">
-          {site.name}
-        </span>
-      </div>
-      <h1 className="font-semibold text-2xl tracking-tight">Sign in</h1>
-      {env.isMocking && (
-        <p className="rounded-md border bg-muted px-3 py-2 text-muted-foreground text-sm">
-          Demo account: <strong>{DEMO_CREDENTIALS.email}</strong> /{" "}
-          <strong>{DEMO_CREDENTIALS.password}</strong>
-        </p>
-      )}
-      <LoginForm />
-    </main>
+    <div className="relative flex min-h-dvh w-full flex-col bg-background">
+      <header className="flex items-center justify-between px-6 py-5 sm:px-8">
+        <Link
+          href={Routes.home}
+          className="inline-flex items-center gap-1.5 text-muted-foreground text-xs transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>Back</span>
+        </Link>
+        <ThemeToggle />
+      </header>
+
+      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-6 pb-16">
+        <div className="mb-8 flex flex-col gap-3">
+          <MerchantOSLogo className="size-8" />
+          <div className="space-y-1">
+            <h1 className="font-semibold text-xl tracking-tight">
+              Sign in to {site.name}
+            </h1>
+            <p className="text-muted-foreground text-sm">
+              Enter your credentials to open your workspace.
+            </p>
+          </div>
+        </div>
+
+        <Suspense fallback={<Skeleton className="h-64 w-full rounded-lg" />}>
+          <LoginForm demoAccounts={env.isMocking ? DEMO_ACCOUNTS : undefined} />
+        </Suspense>
+      </main>
+    </div>
   );
 }
