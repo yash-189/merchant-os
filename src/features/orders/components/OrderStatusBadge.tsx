@@ -1,17 +1,14 @@
-import { Badge } from "@/ui/primitives/badge";
+import { DotStatus, type DotTone } from "@/ui/components/table/DotStatus";
 import type { OrderStatus } from "../types/order.types";
 
-const VARIANT = {
-  pending: "outline",
-  paid: "secondary",
-  shipped: "default",
-  cancelled: "destructive",
-} as const;
+const STATUS_STYLE: Record<OrderStatus, { label: string; tone: DotTone }> = {
+  pending: { label: "Pending", tone: "blue" },
+  paid: { label: "Paid", tone: "purple" },
+  shipped: { label: "Shipped", tone: "green" },
+  cancelled: { label: "Cancelled", tone: "muted" },
+};
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  return (
-    <Badge variant={VARIANT[status]} className="capitalize">
-      {status}
-    </Badge>
-  );
+  const style = STATUS_STYLE[status];
+  return <DotStatus label={style.label} tone={style.tone} />;
 }

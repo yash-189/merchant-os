@@ -1,10 +1,10 @@
-import { Badge } from "@/ui/primitives/badge";
+import { DotStatus } from "@/ui/components/table/DotStatus";
 import type { CustomerStatus } from "../types";
 
 export function CustomerStatusBadge({ status }: { status: CustomerStatus }) {
-  return (
-    <Badge variant={status === "active" ? "secondary" : "outline"}>
-      {status === "active" ? "Active" : "Inactive"}
-    </Badge>
+  return status === "active" ? (
+    <DotStatus label="Active" tone="green" />
+  ) : (
+    <DotStatus label="Inactive" tone="muted" />
   );
 }

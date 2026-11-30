@@ -1,6 +1,5 @@
 "use client";
 
-import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/ui/components/feedback/EmptyState";
 import { ErrorState } from "@/ui/components/feedback/ErrorState";
@@ -29,28 +28,23 @@ export function CustomersScreen() {
   const [deleting, setDeleting] = useState<Customer>();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="font-semibold text-2xl tracking-tight">Customers</h1>
-          <p className="text-muted-foreground text-sm">
-            Everyone you sell to, in one place.
-          </p>
-        </div>
-        <Button onClick={() => setForm({ open: true })}>
-          <PlusIcon />
-          Add customer
-        </Button>
+    <div className="flex flex-col gap-4">
+      <h1 className="font-semibold text-sm tracking-tight">Customers</h1>
+
+      <div className="flex flex-col gap-3">
+        <CustomerToolbar
+          filters={filters}
+          onChange={setFilters}
+          onAdd={() => setForm({ open: true })}
+        />
+
+        <CustomersContent
+          filters={filters}
+          onFiltersChange={setFilters}
+          onEdit={(customer) => setForm({ open: true, customer })}
+          onDelete={setDeleting}
+        />
       </div>
-
-      <CustomerToolbar filters={filters} onChange={setFilters} />
-
-      <CustomersContent
-        filters={filters}
-        onFiltersChange={setFilters}
-        onEdit={(customer) => setForm({ open: true, customer })}
-        onDelete={setDeleting}
-      />
 
       <CustomerFormDialog
         open={form.open}

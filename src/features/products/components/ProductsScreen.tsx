@@ -1,17 +1,17 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
+import { ListFilter, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { Routes } from "@/lib/routes";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { formatMoney } from "@/shared/utils/formatMoney";
-import { EmptyState } from "@/ui/components/feedback/EmptyState";
-import { ErrorState } from "@/ui/components/feedback/ErrorState";
-import { Pagination } from "@/ui/components/navigation/Pagination";
-import { Badge } from "@/ui/primitives/badge";
+import { ConfirmDialog } from "@/ui/components/feedback/ConfirmDialog";
+import { type DataColumn, DataTable } from "@/ui/components/table/DataTable";
+import { DataToolbar } from "@/ui/components/table/DataToolbar";
+import { DotStatus } from "@/ui/components/table/DotStatus";
 import { Button } from "@/ui/primitives/button";
-import { Card, CardContent } from "@/ui/primitives/card";
-import { Input } from "@/ui/primitives/input";
 import {
   Select,
   SelectContent,
@@ -19,19 +19,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/ui/primitives/select";
-import { Skeleton } from "@/ui/primitives/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/ui/primitives/table";
-import { PRODUCT_CATEGORIES, PRODUCT_STATUS_LABELS } from "../constants";
+import { PRODUCT_CATEGORIES, PRODUCT_STATUS_META } from "../constants";
+import { useDeleteProduct } from "../hooks/useCreateProduct";
 import { useProducts } from "../hooks/useProducts";
-import type { ProductCategory, ProductStatus } from "../types";
-import { ProductFormDialog } from "./ProductFormDialog";
+import type { Product, ProductCategory } from "../types";
 
 const CATEGORY_FILTER_ITEMS = [
   { value: "all", label: "All categories" },
@@ -41,20 +32,12 @@ const CATEGORY_FILTER_ITEMS = [
   })),
 ];
 
-const STATUS_BADGE_VARIANT: Record<
-  ProductStatus,
-  "default" | "secondary" | "destructive"
-> = {
-  active: "default",
-  low_stock: "secondary",
-  out_of_stock: "destructive",
-};
-
 export function ProductsScreen() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleting, setDeleting] = useState<Product | null>(null);
+  const deleteProduct = useDeleteProduct();
 
   const pageParam = Number(searchParams.get("page") ?? "1");
   const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
@@ -93,35 +76,91 @@ export function ProductsScreen() {
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-semibold text-sm tracking-tight">Products</h1>
-          <p className="text-muted-foreground text-xs">
-            Catalog inventory, pricing, and units sold across MerchantOS.
-          </p>
+  const columns: DataColumn<Product>[] = [
+    {
+      id: "sku",
+      header: "SKU",
+      cellClassName: "font-mono text-muted-foreground",
+      cell: (product) => product.sku,
+    },
+    {
+      id: "name",
+      header: "Product",
+      cell: (product) => (
+        <Link
+          href={Routes.product(product.id)}
+          className="font-medium underline-offset-4 hover:underline"
+        >
+          {product.name}
+        </Link>
+      ),
+    },
+    {
+      id: "category",
+      header: "Category",
+      cell: (product) => product.category,
+    },
+    {
+      id: "status",
+      header: "Status",
+      cell: (product) => (
+        <DotStatus
+          label={PRODUCT_STATUS_META[product.status].label}
+          tone={PRODUCT_STATUS_META[product.status].tone}
+        />
+      ),
+    },
+    {
+      id: "price",
+      header: "Price",
+      align: "right",
+      cell: (product) => formatMoney(product.priceCents),
+    },
+    {
+      id: "stock",
+      header: "Stock",
+      align: "right",
+      cell: (product) => product.stock,
+    },
+    {
+      id: "sold",
+      header: "Sold",
+      align: "right",
+      cell: (product) => product.soldQuantity,
+    },
+    {
+      id: "actions",
+      header: <span className="sr-only">Actions</span>,
+      headerClassName: "w-12",
+      ignoreRowClick: true,
+      cell: (product) => (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Delete ${product.name}`}
+            onClick={() => setDeleting(product)}
+          >
+            <Trash2 className="size-3.5" />
+          </Button>
         </div>
+      ),
+    },
+  ];
 
-        <Button size="sm" onClick={() => setDialogOpen(true)}>
-          <Plus className="size-4" />
-          Add product
-        </Button>
-      </div>
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="font-semibold text-sm tracking-tight">Products</h1>
 
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-5 sm:p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative max-w-xs flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={searchText}
-                onChange={(event) => setSearchText(event.target.value)}
-                placeholder="Search SKU or product..."
-                className="pl-8"
-              />
-            </div>
-
+      <div className="flex flex-col gap-3">
+        <DataToolbar
+          searchValue={searchText}
+          onSearchChange={setSearchText}
+          searchPlaceholder="Search products..."
+          onAdd={() => router.push(Routes.productNew)}
+          addLabel="Add product"
+          filterSlot={
             <Select
               items={CATEGORY_FILTER_ITEMS}
               value={category ?? "all"}
@@ -129,7 +168,8 @@ export function ProductsScreen() {
                 value && updateQuery({ category: value })
               }
             >
-              <SelectTrigger className="w-full sm:w-44">
+              <SelectTrigger className="h-8 gap-1.5 border-transparent bg-transparent px-2 text-xs shadow-none hover:bg-foreground/5">
+                <ListFilter className="size-3.5 text-foreground/70" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -140,77 +180,47 @@ export function ProductsScreen() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          }
+        />
 
-          {isPending && <Skeleton className="h-64 w-full rounded-xl" />}
-          {isError && (
-            <ErrorState
-              title="Couldn't load products"
-              onRetry={() => refetch()}
-            />
-          )}
-          {!isPending && !isError && data?.items.length === 0 && (
-            <EmptyState title="No products match your filters" />
-          )}
+        <DataTable
+          columns={columns}
+          rows={data?.items ?? []}
+          getRowKey={(product) => product.id}
+          isPending={isPending}
+          isError={isError}
+          onRetry={() => refetch()}
+          errorTitle="Couldn't load products"
+          emptyTitle="No products match your filters"
+          skeletonClassName="h-64 w-full rounded-xl"
+          onRowClick={(product) => router.push(Routes.product(product.id))}
+          pagination={
+            data
+              ? {
+                  page: data.page,
+                  totalPages: data.totalPages,
+                  totalCount: data.totalCount,
+                  itemLabel: { one: "product", other: "products" },
+                  onPageChange: (next) => updateQuery({ page: next }),
+                }
+              : undefined
+          }
+        />
+      </div>
 
-          {data && data.items.length > 0 && (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs">SKU</TableHead>
-                    <TableHead className="text-xs">Product</TableHead>
-                    <TableHead className="text-xs">Category</TableHead>
-                    <TableHead className="text-xs">Status</TableHead>
-                    <TableHead className="text-right text-xs">Price</TableHead>
-                    <TableHead className="text-right text-xs">Stock</TableHead>
-                    <TableHead className="text-right text-xs">Sold</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.items.map((product) => (
-                    <TableRow key={product.id}>
-                      <TableCell className="font-mono text-muted-foreground text-xs">
-                        {product.sku}
-                      </TableCell>
-                      <TableCell className="font-medium text-xs sm:text-sm">
-                        {product.name}
-                      </TableCell>
-                      <TableCell className="text-xs sm:text-sm">
-                        {product.category}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={STATUS_BADGE_VARIANT[product.status]}>
-                          {PRODUCT_STATUS_LABELS[product.status]}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums sm:text-sm">
-                        {formatMoney(product.priceCents)}
-                      </TableCell>
-                      <TableCell className="text-right text-xs tabular-nums sm:text-sm">
-                        {product.stock}
-                      </TableCell>
-                      <TableCell className="text-right font-medium text-xs tabular-nums sm:text-sm">
-                        {product.soldQuantity}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-
-              <Pagination
-                page={data.page}
-                totalPages={data.totalPages}
-                totalCount={data.totalCount}
-                itemLabel={{ one: "product", other: "products" }}
-                onPageChange={(next) => updateQuery({ page: next })}
-              />
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      <ProductFormDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title={`Delete ${deleting?.name ?? ""}?`}
+        description="This removes the SKU from your product catalog."
+        isPending={deleteProduct.isPending}
+        onConfirm={() => {
+          if (!deleting) return;
+          deleteProduct.mutate(deleting.id, {
+            onSuccess: () => setDeleting(null),
+          });
+        }}
+      />
     </div>
   );
 }

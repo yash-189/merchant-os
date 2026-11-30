@@ -15,8 +15,16 @@ export const getOrders = (http: Http, filters: OrderFilters) =>
 export const getOrder = (http: Http, id: string) =>
   http.get<Order>(Endpoints.orders.one(id));
 
+export const createOrder = (
+  http: Http,
+  input: { customerId: string; total: number; status: OrderStatus },
+) => http.post<Order>(Endpoints.orders.list, input);
+
 export const updateOrderStatus = (
   http: Http,
   id: string,
   status: OrderStatus,
 ) => http.patch<Order>(Endpoints.orders.one(id), { status });
+
+export const deleteOrder = (http: Http, id: string) =>
+  http.delete(Endpoints.orders.one(id));

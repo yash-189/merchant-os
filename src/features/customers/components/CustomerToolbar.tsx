@@ -1,9 +1,9 @@
 "use client";
 
-import { SearchIcon } from "lucide-react";
+import { ListFilter } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
-import { Input } from "@/ui/primitives/input";
+import { DataToolbar } from "@/ui/components/table/DataToolbar";
 import {
   Select,
   SelectContent,
@@ -23,48 +23,54 @@ const STATUS_OPTIONS = [
 interface CustomerToolbarProps {
   filters: CustomerFilters;
   onChange: (changes: Partial<CustomerFilters>) => void;
+  onAdd?: () => void;
 }
 
-export function CustomerToolbar({ filters, onChange }: CustomerToolbarProps) {
+export function CustomerToolbar({
+  filters,
+  onChange,
+  onAdd,
+}: CustomerToolbarProps) {
   const [search, setSearch] = useState(filters.search);
   const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS);
 
   useEffect(() => {
-    if (debouncedSearch !== filters.search)
+    if (debouncedSearch !== filters.search) {
       onChange({ search: debouncedSearch });
+    }
   }, [debouncedSearch, filters.search, onChange]);
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row">
-      <div className="relative flex-1">
-        <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search name, email or company"
-          aria-label="Search customers"
-          className="pl-8"
-        />
-      </div>
-      <Select
-        items={STATUS_OPTIONS}
-        value={filters.status}
-        onValueChange={(status) => {
-          if (status) onChange({ status });
-        }}
-      >
-        <SelectTrigger aria-label="Filter by status" className="sm:w-40">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {STATUS_OPTIONS.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <DataToolbar
+      searchValue={search}
+      onSearchChange={setSearch}
+      searchPlaceholder="Search customers..."
+      onAdd={onAdd}
+      addLabel="Add customer"
+      filterSlot={
+        <Select
+          items={STATUS_OPTIONS}
+          value={filters.status}
+          onValueChange={(status) => {
+            if (status) onChange({ status });
+          }}
+        >
+          <SelectTrigger
+            aria-label="Filter by status"
+            className="h-8 gap-1.5 border-transparent bg-transparent px-2 text-xs shadow-none hover:bg-foreground/5"
+          >
+            <ListFilter className="size-3.5 text-foreground/70" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUS_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      }
+    />
   );
 }

@@ -10,12 +10,35 @@ export interface OrderFilters {
   page: number;
 }
 
+export interface OrderLineItem {
+  sku: string;
+  name: string;
+  quantity: number;
+  unitPriceCents: number;
+  lineTotalCents: number;
+}
+
 export interface Order {
   id: string;
   number: string;
   status: OrderStatus;
-  // Amounts are in cents, as the backend sends them.
   total: number;
+  subtotalCents?: number;
+  shippingCents?: number;
+  taxCents?: number;
+  items?: OrderLineItem[];
+  shippingAddress?: {
+    line1: string;
+    city: string;
+    state: string;
+    postalCode: string;
+    country: string;
+  };
+  fulfillment?: {
+    warehouse: string;
+    carrier: string;
+    trackingNumber: string;
+  };
   createdAt: string;
-  customer: Pick<Customer, "id" | "name" | "email">;
+  customer: Pick<Customer, "id" | "name" | "email"> & { company?: string };
 }
