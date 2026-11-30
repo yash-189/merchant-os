@@ -32,34 +32,34 @@ export function TopSellingProducts({ products }: TopSellingProductsProps) {
 
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="text-muted-foreground text-xs">
+            <TableRow className="border-border border-b bg-muted/35 hover:bg-transparent">
+              <TableHead className="font-normal text-muted-foreground text-xs">
                 Name
               </TableHead>
-              <TableHead className="text-right text-muted-foreground text-xs">
+              <TableHead className="text-center font-normal text-muted-foreground text-xs">
                 Price
               </TableHead>
-              <TableHead className="text-right text-muted-foreground text-xs">
+              <TableHead className="text-center font-normal text-muted-foreground text-xs">
                 Quantity
               </TableHead>
-              <TableHead className="text-right text-muted-foreground text-xs">
+              <TableHead className="text-center font-normal text-muted-foreground text-xs">
                 Amount
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {products.map((product) => (
-              <TableRow key={product.id}>
-                <TableCell className="font-medium text-xs sm:text-sm">
+              <TableRow key={product.id} className="border-0">
+                <TableCell className="font-normal text-xs leading-4.5">
                   {product.name}
                 </TableCell>
-                <TableCell className="text-right text-xs tabular-nums sm:text-sm">
+                <TableCell className="text-center font-normal text-xs tabular-nums leading-4.5">
                   {formatMoney(product.priceCents)}
                 </TableCell>
-                <TableCell className="text-right text-xs tabular-nums sm:text-sm">
+                <TableCell className="text-center font-normal text-xs tabular-nums leading-4.5">
                   {product.quantity}
                 </TableCell>
-                <TableCell className="text-right font-medium text-xs tabular-nums sm:text-sm">
+                <TableCell className="text-center font-normal text-xs tabular-nums leading-4.5">
                   {formatMoney(product.amountCents)}
                 </TableCell>
               </TableRow>

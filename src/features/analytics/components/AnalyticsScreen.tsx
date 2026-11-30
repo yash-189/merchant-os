@@ -9,7 +9,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatMoney } from "@/shared/utils/formatMoney";
+import {
+  formatCount,
+  formatCurrencyAmount,
+  formatMoney,
+} from "@/shared/utils/formatMoney";
 import { EmptyState } from "@/ui/components/feedback/EmptyState";
 import { ErrorState } from "@/ui/components/feedback/ErrorState";
 import { Card, CardContent } from "@/ui/primitives/card";
@@ -48,7 +52,7 @@ export function AnalyticsScreen() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
             <KpiCard
               title="Sessions"
-              value={data.summary.sessions.toLocaleString("en-US")}
+              value={formatCount(data.summary.sessions)}
               tone="bg-byewind-blue text-neutral-900"
             />
             <KpiCard
@@ -78,7 +82,7 @@ export function AnalyticsScreen() {
                       <div className="flex items-center justify-between text-xs">
                         <span>{stage.stage}</span>
                         <span className="font-medium tabular-nums">
-                          {stage.count.toLocaleString("en-US")} ({stage.rate}%)
+                          {formatCount(stage.count)} ({stage.rate}%)
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-byewind-cyan/20">
@@ -174,13 +178,13 @@ export function AnalyticsScreen() {
                         {row.source}
                       </TableCell>
                       <TableCell className="text-right text-xs tabular-nums sm:text-sm">
-                        {row.sessions.toLocaleString("en-US")}
+                        {formatCount(row.sessions)}
                       </TableCell>
                       <TableCell className="text-right text-xs tabular-nums sm:text-sm">
                         {row.conversionRate}%
                       </TableCell>
                       <TableCell className="text-right font-medium text-xs tabular-nums sm:text-sm">
-                        ${row.revenue.toLocaleString("en-US")}
+                        {formatCurrencyAmount(row.revenue)}
                       </TableCell>
                     </TableRow>
                   ))}

@@ -5,19 +5,12 @@ interface RevenueByLocationChartProps {
   locations: LocationRevenue[];
 }
 
-// Simplified stylized continent silhouettes matching ByeWind's compact map card without external CDN fetches.
 const CONTINENT_PATHS = [
-  // North America
   "M85,82 L175,68 L278,88 L262,140 L215,152 L172,188 L142,165 L105,135 Z",
-  // South America
   "M222,202 L292,218 L314,272 L278,348 L244,342 L228,266 Z",
-  // Europe
   "M448,74 L556,64 L575,112 L528,132 L462,126 Z",
-  // Africa
   "M454,148 L560,145 L605,212 L566,304 L512,306 L484,234 L446,192 Z",
-  // Asia
   "M582,66 L788,74 L848,136 L798,194 L735,232 L646,194 L592,156 Z",
-  // Australia
   "M758,274 L858,272 L874,332 L788,338 Z",
 ];
 

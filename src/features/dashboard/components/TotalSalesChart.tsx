@@ -1,6 +1,7 @@
 "use client";
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { formatCurrencyAmount } from "@/shared/utils/formatMoney";
 import { Card, CardContent } from "@/ui/primitives/card";
 import { SALES_CHANNEL_COLORS } from "../constants";
 import type { SalesChannel } from "../types";
@@ -37,7 +38,7 @@ export function TotalSalesChart({ channels }: TotalSalesChartProps) {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value) => `$${Number(value).toFixed(2)}`}
+                  formatter={(value) => formatCurrencyAmount(Number(value))}
                   contentStyle={{
                     backgroundColor: "var(--popover)",
                     borderColor: "var(--border)",
@@ -66,7 +67,7 @@ export function TotalSalesChart({ channels }: TotalSalesChartProps) {
                 <span>{channel.name}</span>
               </div>
               <span className="font-semibold tabular-nums">
-                ${channel.amount.toFixed(2)}
+                {formatCurrencyAmount(channel.amount)}
               </span>
             </div>
           ))}

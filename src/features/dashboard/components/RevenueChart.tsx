@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { formatCurrencyAmount } from "@/shared/utils/formatMoney";
 import { Card, CardContent } from "@/ui/primitives/card";
 import { formatMillions } from "../constants";
 import type { RevenuePoint } from "../types";
@@ -29,19 +30,19 @@ export function RevenueChart({
       <CardContent className="flex h-full flex-col gap-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h2 className="font-semibold text-sm">Revenue</h2>
-          <span className="hidden text-foreground/20 sm:inline">|</span>
+          <span className="hidden text-muted-foreground sm:inline">|</span>
           <div className="flex items-center gap-2 text-xs">
             <span className="size-1.5 rounded-full bg-foreground" />
             <span className="text-muted-foreground">Current Week</span>
             <span className="font-semibold tabular-nums">
-              ${currentWeekTotal.toLocaleString("en-US")}
+              {formatCurrencyAmount(currentWeekTotal)}
             </span>
           </div>
           <div className="flex items-center gap-2 text-xs">
             <span className="size-1.5 rounded-full bg-byewind-cyan" />
             <span className="text-muted-foreground">Previous Week</span>
             <span className="font-semibold tabular-nums">
-              ${previousWeekTotal.toLocaleString("en-US")}
+              {formatCurrencyAmount(previousWeekTotal)}
             </span>
           </div>
         </div>
