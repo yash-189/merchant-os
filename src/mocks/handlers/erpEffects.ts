@@ -69,4 +69,3 @@ export function syncOrderFromInvoice(invoice: MockInvoice) {
     });
   }
 }
-

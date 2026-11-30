@@ -78,8 +78,7 @@ export function workspaceHandlers(baseUrl: string) {
           displayName: body.displayName.trim() || db.settings.displayName,
         }),
         ...(typeof body.workspaceName === "string" && {
-          workspaceName:
-            body.workspaceName.trim() || db.settings.workspaceName,
+          workspaceName: body.workspaceName.trim() || db.settings.workspaceName,
         }),
         ...(typeof body.gstRatePercent === "number" && {
           gstRatePercent: Math.max(0, Math.min(28, body.gstRatePercent)),

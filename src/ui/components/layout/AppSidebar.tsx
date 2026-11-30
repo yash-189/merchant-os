@@ -42,12 +42,30 @@ const ICONS: Record<NavIconKey, typeof PieChart> = {
   settings: Settings,
 };
 
+const ALL_NAV_HREFS = SIDEBAR_SECTIONS.flatMap((section) =>
+  section.items.flatMap((item) => {
+    if (item.children?.length) {
+      return item.children.map((child) => child.href);
+    }
+    return item.href ? [item.href] : [];
+  }),
+);
+
+function findActiveHref(pathname: string) {
+  return ALL_NAV_HREFS.filter(
+    (href) =>
+      pathname === href ||
+      (href !== Routes.dashboard && pathname.startsWith(`${href}/`)),
+  ).sort((a, b) => b.length - a.length)[0];
+}
+
 export function AppSidebar({
   isDesktopOpen,
   isMobileOpen,
   onCloseMobile,
 }: AppSidebarProps) {
   const pathname = usePathname();
+  const activeHref = findActiveHref(pathname);
   const [activeTab, setActiveTab] = useState<"favorites" | "recently">(
     "favorites",
   );
@@ -55,7 +73,10 @@ export function AppSidebar({
     const initial: Record<string, boolean> = {};
     for (const section of SIDEBAR_SECTIONS) {
       for (const item of section.items) {
-        if (item.defaultExpanded) {
+        const hasActiveChild = item.children?.some(
+          (child) => child.href === activeHref,
+        );
+        if (item.defaultExpanded || hasActiveChild) {
           initial[item.id] = true;
         }
       }
@@ -66,9 +87,7 @@ export function AppSidebar({
   const quickLinks =
     activeTab === "favorites" ? SIDEBAR_FAVORITES : SIDEBAR_RECENTLY;
 
-  const isRouteActive = (href: string) =>
-    pathname === href ||
-    (href !== Routes.dashboard && pathname.startsWith(`${href}/`));
+  const isRouteActive = (href: string) => href === activeHref;
 
   const toggleGroup = (id: string) => {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
