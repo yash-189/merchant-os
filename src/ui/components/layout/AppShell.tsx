@@ -9,12 +9,14 @@ import { RightActivityPanel } from "./RightActivityPanel";
 interface AppShellProps {
   children: React.ReactNode;
   rightPanel: React.ReactNode;
+  notificationsMenu?: React.ReactNode;
   logoutAction: () => Promise<void>;
 }
 
 export function AppShell({
   children,
   rightPanel,
+  notificationsMenu,
   logoutAction,
 }: AppShellProps) {
   const [isLeftDesktopOpen, setIsLeftDesktopOpen] = useState(true);
@@ -51,6 +53,7 @@ export function AppShell({
           onToggleLeft={toggleLeft}
           onToggleRight={toggleRight}
           isRightOpen={isRightDesktopOpen}
+          notificationsMenu={notificationsMenu}
           logoutAction={logoutAction}
         />
 

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Bell,
   History,
   LogOut,
   PanelLeft,
@@ -9,18 +8,20 @@ import {
   Search,
   Star,
 } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { Routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/ui/components/theme/ThemeToggle";
-import { Button } from "@/ui/primitives/button";
+import { Button, buttonVariants } from "@/ui/primitives/button";
 import { resolveBreadcrumbs } from "./navigation";
 
 interface AppHeaderProps {
   onToggleLeft: () => void;
   onToggleRight: () => void;
   isRightOpen: boolean;
+  notificationsMenu?: ReactNode;
   logoutAction: () => Promise<void>;
 }
 
@@ -28,6 +29,7 @@ export function AppHeader({
   onToggleLeft,
   onToggleRight,
   isRightOpen,
+  notificationsMenu,
   logoutAction,
 }: AppHeaderProps) {
   const pathname = usePathname();
@@ -99,34 +101,32 @@ export function AppHeader({
         <div className="flex items-center gap-1">
           <ThemeToggle />
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={onToggleRight}
-            aria-label="Recent activities"
+          <Link
+            href={Routes.auditLog}
+            aria-label="Audit log"
+            title="Audit log"
+            aria-current={pathname === Routes.auditLog ? "page" : undefined}
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "icon-sm" }),
+              pathname === Routes.auditLog && "bg-muted text-foreground",
+            )}
           >
             <History className="size-4" />
-          </Button>
+          </Link>
+
+          {notificationsMenu}
 
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
             onClick={onToggleRight}
-            aria-label="Notifications"
-          >
-            <Bell className="size-4" />
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={onToggleRight}
+            aria-pressed={isRightOpen}
             aria-label={
               isRightOpen ? "Hide activity panel" : "Show activity panel"
             }
+            title={isRightOpen ? "Hide activity panel" : "Show activity panel"}
+            className={cn(isRightOpen && "xl:bg-muted/70 xl:text-foreground")}
           >
             <PanelRight className="size-4" />
           </Button>

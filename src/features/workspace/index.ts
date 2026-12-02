@@ -1,4 +1,5 @@
 export { LiveActivityPanel } from "./components/LiveActivityPanel";
+export { NotificationsPopover } from "./components/NotificationsPopover";
 export {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
