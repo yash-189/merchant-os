@@ -20,6 +20,7 @@ export interface DemoAccountOption {
   id: string;
   name: string;
   role: string;
+  accessSummary?: string;
   email: string;
   password: string;
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Routes } from "@/lib/routes";
 import { getRefreshToken } from "@/lib/session";
 import { site } from "@/lib/site";
+import { DEMO_ACCOUNTS } from "@/mocks/constants";
 import { MerchantOSLogo } from "@/ui/components/brand/MerchantOSLogo";
 import { ThemeToggle } from "@/ui/components/theme/ThemeToggle";
 import { buttonVariants } from "@/ui/primitives/button";
@@ -66,6 +67,25 @@ export default async function HomePage() {
               </p>
             </CardContent>
           </Card>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {DEMO_ACCOUNTS.map((account) => (
+          <div
+            key={account.id}
+            className="rounded-xl border bg-surface-card p-3.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-xs">{account.name}</p>
+              <span className="text-[11px] text-muted-foreground">
+                {account.role}
+              </span>
+            </div>
+            <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
+              {account.accessSummary}
+            </p>
+          </div>
         ))}
       </div>
 

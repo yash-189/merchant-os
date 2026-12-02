@@ -165,7 +165,7 @@ export function LoginForm({ demoAccounts = [] }: LoginFormProps) {
           <p className="text-muted-foreground text-xs">
             Quick fill demo account
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {demoAccounts.map((account) => {
               const active =
                 email.trim().toLowerCase() === account.email.toLowerCase();
@@ -179,13 +179,25 @@ export function LoginForm({ demoAccounts = [] }: LoginFormProps) {
                     setPassword(account.password);
                   }}
                   className={cn(
-                    "rounded-md border px-2.5 py-1 text-xs transition-colors",
+                    "flex flex-col gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors",
                     active
-                      ? "border-foreground/30 bg-secondary font-medium text-foreground"
+                      ? "border-foreground/30 bg-secondary text-foreground"
                       : "border-border bg-transparent text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {account.name}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-foreground text-xs">
+                      {account.name}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {account.role}
+                    </span>
+                  </div>
+                  {account.accessSummary && (
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                      {account.accessSummary}
+                    </p>
+                  )}
                 </button>
               );
             })}
