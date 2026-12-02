@@ -1,18 +1,37 @@
 # MerchantOS
 
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Node](https://img.shields.io/badge/node-%3E%3D22-339933)
+![Tests](https://img.shields.io/badge/Vitest-33%20passing-6E9F18?logo=vitest&logoColor=white)
+
 An interactive e-commerce operations and analytics ERP dashboard built with **Next.js 16**, **TypeScript**, **TanStack Query**, **Tailwind CSS v4**, **BFF httpOnly Cookie Auth**, **MSW**, **Biome**, and **Vitest**.
 
 Manage orders, warehouse stock, supplier purchase orders, GST-ready INR billing, promotions, team roles, and a live audit trail in one connected workspace.
 
 ---
 
-## Screen Mock
+## Screen Mocks
+
+### Executive Dashboard (Light Theme)
+
+![MerchantOS Executive Dashboard](docs/screenshots/dashboard-light.png)
+
+### Order Management & Live Activity Rail
+
+![MerchantOS Order List](docs/screenshots/orders-light.png)
+
+### Analytics, Conversion Funnel & Traffic Sources
+
+![MerchantOS Analytics](docs/screenshots/analytics-light.png)
+
+### Stock & Warehouses
+
+![MerchantOS Stock and Warehouses](docs/screenshots/inventory-light.png)
 
 ### Order Detail, Payment Fees & Lifecycle (Dark Theme)
 
 ![MerchantOS Order Detail Dark Theme](docs/screenshots/order-detail-dark.png)
-
-> All monetary values are stored in paisa and formatted in INR (`₹`) with GST breakdowns, carrier tracking, payment fee reconciliation, and order lifecycle steps.
 
 ---
 
@@ -77,6 +96,8 @@ src/
 
 ## Running Locally
 
+Requires Node 22 or newer (`nvm use` picks up `.nvmrc`).
+
 ```bash
 npm install
 cp .env.example .env.local
@@ -87,11 +108,13 @@ Open `http://localhost:3000` and click **Sign in** to pick either demo role.
 
 ---
 
-## Verification
+## Scripts
 
-```bash
-npm run format   # Biome format & write
-npm run check    # Next.js typegen + TypeScript + Biome lint
-npm test         # Vitest unit & integration suite (33 tests)
-npm run build    # Production build
-```
+| Script | Does |
+| :--- | :--- |
+| `npm run dev` | Start the Next.js development server |
+| `npm run build` | Build the production bundle |
+| `npm run start` | Serve the production build |
+| `npm run check` | Run Next.js typegen, TypeScript, and Biome lint |
+| `npm run format` | Format and apply safe lint fixes with Biome |
+| `npm test` | Run the Vitest unit and integration suite |
