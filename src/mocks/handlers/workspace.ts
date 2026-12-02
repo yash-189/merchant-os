@@ -1,6 +1,6 @@
 import { http } from "msw";
 import { recordWorkspaceEvent } from "../audit";
-import { currentUser } from "../auth";
+import { currentUser, requireRole } from "../auth";
 import { db } from "../db";
 import { fail, ok } from "../respond";
 
@@ -26,13 +26,14 @@ export function workspaceHandlers(baseUrl: string) {
     }),
 
     http.get(`${baseUrl}/workspace/settings`, ({ request }) => {
-      if (!currentUser(request)) return unauthorized();
+      const auth = requireRole(request, ["admin"]);
+      if (auth.error) return auth.error;
       return ok(db.settings);
     }),
 
     http.patch(`${baseUrl}/workspace/settings`, async ({ request }) => {
-      const actor = currentUser(request);
-      if (!actor) return unauthorized();
+      const auth = requireRole(request, ["admin"]);
+      if (auth.error) return auth.error;
       const body = (await request.json()) as Partial<typeof db.settings>;
       Object.assign(db.settings, {
         ...(typeof body.displayName === "string" && {
@@ -55,46 +56,7 @@ export function workspaceHandlers(baseUrl: string) {
         }),
       });
       recordWorkspaceEvent({
-        actor: actor.name,
-        action: "Updated workspace settings",
-        resource: db.settings.workspaceName,
-        href: "/settings",
-        activityKind: "update",
-      });
-      return ok(db.settings);
-    }),
-
-    http.get(`${baseUrl}/workspace/settings`, ({ request }) => {
-      if (!currentUser(request)) return unauthorized();
-      return ok(db.settings);
-    }),
-
-    http.patch(`${baseUrl}/workspace/settings`, async ({ request }) => {
-      const actor = currentUser(request);
-      if (!actor) return unauthorized();
-      const body = (await request.json()) as Partial<typeof db.settings>;
-      Object.assign(db.settings, {
-        ...(typeof body.displayName === "string" && {
-          displayName: body.displayName.trim() || db.settings.displayName,
-        }),
-        ...(typeof body.workspaceName === "string" && {
-          workspaceName: body.workspaceName.trim() || db.settings.workspaceName,
-        }),
-        ...(typeof body.gstRatePercent === "number" && {
-          gstRatePercent: Math.max(0, Math.min(28, body.gstRatePercent)),
-        }),
-        ...(typeof body.defaultWarehouse === "string" && {
-          defaultWarehouse: body.defaultWarehouse,
-        }),
-        ...(typeof body.orderAlerts === "boolean" && {
-          orderAlerts: body.orderAlerts,
-        }),
-        ...(typeof body.weeklyDigest === "boolean" && {
-          weeklyDigest: body.weeklyDigest,
-        }),
-      });
-      recordWorkspaceEvent({
-        actor: actor.name,
+        actor: auth.user.name,
         action: "Updated workspace settings",
         resource: db.settings.workspaceName,
         href: "/settings",

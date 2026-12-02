@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { type CurrentUser, canAccessRoute, roleLabel } from "@/lib/rbac";
 import { Routes } from "@/lib/routes";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,7 @@ interface AppSidebarProps {
   isDesktopOpen: boolean;
   isMobileOpen: boolean;
   onCloseMobile: () => void;
+  currentUser?: CurrentUser | null;
 }
 
 const ICONS: Record<NavIconKey, typeof PieChart> = {
@@ -63,6 +65,7 @@ export function AppSidebar({
   isDesktopOpen,
   isMobileOpen,
   onCloseMobile,
+  currentUser,
 }: AppSidebarProps) {
   const pathname = usePathname();
   const activeHref = findActiveHref(pathname);
@@ -84,8 +87,27 @@ export function AppSidebar({
     return initial;
   });
 
-  const quickLinks =
-    activeTab === "favorites" ? SIDEBAR_FAVORITES : SIDEBAR_RECENTLY;
+  const userRole = currentUser?.role;
+  const quickLinks = (
+    activeTab === "favorites" ? SIDEBAR_FAVORITES : SIDEBAR_RECENTLY
+  ).filter((link) => canAccessRoute(userRole, link.href));
+
+  const visibleSections = SIDEBAR_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items
+      .map((item) => {
+        if (item.children?.length) {
+          const allowedChildren = item.children.filter((child) =>
+            canAccessRoute(userRole, child.href),
+          );
+          return allowedChildren.length
+            ? { ...item, children: allowedChildren }
+            : null;
+        }
+        return item.href && canAccessRoute(userRole, item.href) ? item : null;
+      })
+      .filter((item): item is NavItemConfig => item !== null),
+  })).filter((section) => section.items.length > 0);
 
   const isRouteActive = (href: string) => href === activeHref;
 
@@ -170,7 +192,7 @@ export function AppSidebar({
             ))}
           </section>
 
-          {SIDEBAR_SECTIONS.map((section) => (
+          {visibleSections.map((section) => (
             <section key={section.id} className="flex flex-col gap-1 pb-2">
               <p className="pl-3 font-medium text-muted-foreground text-xs">
                 {section.title}
@@ -188,6 +210,15 @@ export function AppSidebar({
             </section>
           ))}
         </div>
+
+        {currentUser && (
+          <div className="shrink-0 border-t px-4 py-3">
+            <p className="truncate font-medium text-xs">{currentUser.name}</p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {roleLabel(currentUser.role)}
+            </p>
+          </div>
+        )}
       </aside>
     </>
   );

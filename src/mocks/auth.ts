@@ -1,5 +1,7 @@
+import { hasRole, type RoleKey } from "@/lib/rbac";
 import { ACCESS_TOKEN_TTL_MS } from "./constants";
 import { db } from "./db";
+import { fail } from "./respond";
 
 export function issueSession(userId: string) {
   const accessToken = crypto.randomUUID();
@@ -23,4 +25,21 @@ export function currentUser(request: Request) {
   const session = token ? db.accessTokens.get(token) : undefined;
   if (!session || session.expiresAt < Date.now()) return null;
   return db.users.find((user) => user.id === session.userId) ?? null;
+}
+
+export function requireRole(request: Request, allowed: readonly RoleKey[]) {
+  const user = currentUser(request);
+  if (!user) {
+    return { error: fail(401, "UNAUTHORIZED", "Sign in to continue.") };
+  }
+  if (!hasRole(user.role, allowed)) {
+    return {
+      error: fail(
+        403,
+        "FORBIDDEN",
+        "You don't have permission to access this resource.",
+      ),
+    };
+  }
+  return { user };
 }

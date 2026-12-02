@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
+import { canAccessRoute } from "@/lib/rbac";
 import { Routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/ui/components/theme/ThemeToggle";
@@ -21,6 +22,7 @@ interface AppHeaderProps {
   onToggleLeft: () => void;
   onToggleRight: () => void;
   isRightOpen: boolean;
+  userRole?: string;
   notificationsMenu?: ReactNode;
   logoutAction: () => Promise<void>;
 }
@@ -29,6 +31,7 @@ export function AppHeader({
   onToggleLeft,
   onToggleRight,
   isRightOpen,
+  userRole,
   notificationsMenu,
   logoutAction,
 }: AppHeaderProps) {
@@ -101,18 +104,20 @@ export function AppHeader({
         <div className="flex items-center gap-1">
           <ThemeToggle />
 
-          <Link
-            href={Routes.auditLog}
-            aria-label="Audit log"
-            title="Audit log"
-            aria-current={pathname === Routes.auditLog ? "page" : undefined}
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "icon-sm" }),
-              pathname === Routes.auditLog && "bg-muted text-foreground",
-            )}
-          >
-            <History className="size-4" />
-          </Link>
+          {canAccessRoute(userRole, Routes.auditLog) && (
+            <Link
+              href={Routes.auditLog}
+              aria-label="Audit log"
+              title="Audit log"
+              aria-current={pathname === Routes.auditLog ? "page" : undefined}
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                pathname === Routes.auditLog && "bg-muted text-foreground",
+              )}
+            >
+              <History className="size-4" />
+            </Link>
+          )}
 
           {notificationsMenu}
 

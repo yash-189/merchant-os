@@ -5,6 +5,7 @@ import { SessionCookie } from "./cookies";
 import { env } from "./env";
 import { Endpoints } from "./http/endpoints";
 import type { Envelope } from "./http/envelope";
+import type { CurrentUser } from "./rbac";
 import { Routes } from "./routes";
 
 // Keep in sync with the backend's refresh token lifetime.
@@ -66,4 +67,20 @@ export async function refreshSession(): Promise<Session | null> {
 // gets refreshed on its first 401 instead of bouncing the user to login.
 export async function requireSession() {
   if (!(await getRefreshToken())) redirect(Routes.login);
+}
+
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  try {
+    const response = await fetch(`${env.API_URL}${Endpoints.auth.me}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as Envelope<CurrentUser>;
+    return body.success ? body.data : null;
+  } catch {
+    return null;
+  }
 }
