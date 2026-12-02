@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { RedirectType, redirect } from "next/navigation";
 import { ApiError, type FieldError } from "@/lib/http";
 import { serverHttp } from "@/lib/http/server";
 import { Routes } from "@/lib/routes";
@@ -80,7 +80,7 @@ export async function login(
     };
   }
 
-  redirect(safeRedirectPath(parsed.data.next));
+  redirect(safeRedirectPath(parsed.data.next), RedirectType.replace);
 }
 
 export async function logout() {

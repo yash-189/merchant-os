@@ -10,3 +10,8 @@ export async function POST() {
   }
   return new Response(null, { status: 204 });
 }
+
+export async function DELETE() {
+  await clearSession();
+  return new Response(null, { status: 204 });
+}

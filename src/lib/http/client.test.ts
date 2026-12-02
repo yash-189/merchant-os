@@ -79,6 +79,7 @@ describe("clientHttp", () => {
 
   it("does not refresh when the session was revoked", async () => {
     const refresh = vi.fn(() => new HttpResponse(null, { status: 204 }));
+    const clearCookies = vi.fn(() => new HttpResponse(null, { status: 204 }));
     server.use(
       http.get(backend("/a"), () =>
         HttpResponse.json(
@@ -87,12 +88,14 @@ describe("clientHttp", () => {
         ),
       ),
       http.post(Routes.authRefresh, refresh),
+      http.delete(Routes.authRefresh, clearCookies),
     );
 
     await expect(clientHttp.get("/a")).rejects.toMatchObject({
       code: "SESSION_REVOKED",
     });
     expect(refresh).not.toHaveBeenCalled();
+    expect(clearCookies).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith(Routes.login);
   });
 });

@@ -1,10 +1,13 @@
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { LoginForm } from "@/features/auth";
+import { safeRedirectPath } from "@/features/auth/utils/safeRedirect";
 import { env } from "@/lib/env";
 import { Routes } from "@/lib/routes";
+import { getRefreshToken } from "@/lib/session";
 import { site } from "@/lib/site";
 import { DEMO_ACCOUNTS } from "@/mocks/constants";
 import { MerchantOSLogo } from "@/ui/components/brand/MerchantOSLogo";
@@ -13,7 +16,15 @@ import { Skeleton } from "@/ui/primitives/skeleton";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default function LoginPage() {
+interface LoginPageProps {
+  searchParams: Promise<{ next?: string }>;
+}
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  if (await getRefreshToken()) {
+    const { next } = await searchParams;
+    redirect(safeRedirectPath(next));
+  }
   return (
     <div className="relative flex min-h-dvh w-full flex-col bg-background">
       <header className="flex items-center justify-between px-6 py-5 sm:px-8">

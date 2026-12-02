@@ -40,7 +40,12 @@ clientAxios.interceptors.response.use(rejectFailedEnvelope, async (error) => {
   if (apiError.status !== 401 || !config || config._retried) {
     throw apiError;
   }
-  if (apiError.code === ErrorCode.sessionRevoked || !(await refreshOnce())) {
+  if (apiError.code === ErrorCode.sessionRevoked) {
+    await axios.delete(Routes.authRefresh).catch(() => undefined);
+    signOut();
+    throw apiError;
+  }
+  if (!(await refreshOnce())) {
     signOut();
     throw apiError;
   }
