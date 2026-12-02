@@ -13,21 +13,21 @@ Manage orders, warehouse stock, supplier purchase orders, GST-ready INR billing,
 
 ## Screen Mocks
 
-### Executive Dashboard (Light Theme)
+### Executive Dashboard (Desktop & Mobile)
 
-![MerchantOS Executive Dashboard](docs/screenshots/dashboard-light.png)
+![MerchantOS Executive Dashboard Mockup](docs/screenshots/dashboard-mockup.png)
 
 ### Order Management & Live Activity Rail
 
-![MerchantOS Order List](docs/screenshots/orders-light.png)
+![MerchantOS Orders Mockup](docs/screenshots/orders-mockup.png)
 
 ### Analytics, Conversion Funnel & Traffic Sources
 
-![MerchantOS Analytics](docs/screenshots/analytics-light.png)
+![MerchantOS Analytics Mockup](docs/screenshots/analytics-mockup.png)
 
 ### Stock & Warehouses
 
-![MerchantOS Stock and Warehouses](docs/screenshots/inventory-light.png)
+![MerchantOS Inventory Mockup](docs/screenshots/inventory-mockup.png)
 
 ### Order Detail, Payment Fees & Lifecycle (Dark Theme)
 
