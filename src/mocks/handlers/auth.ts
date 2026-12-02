@@ -1,5 +1,11 @@
 import { HttpResponse, http } from "msw";
-import { bearerToken, currentUser, issueSession } from "../auth";
+import {
+  bearerToken,
+  currentUser,
+  issueSession,
+  revokeToken,
+  verifyToken,
+} from "../auth";
 import { db } from "../db";
 import { fail, ok } from "../respond";
 
@@ -72,18 +78,23 @@ export function authHandlers(baseUrl: string) {
       const { refreshToken } = (await request.json()) as {
         refreshToken?: string;
       };
-      const userId = refreshToken && db.refreshTokens.get(refreshToken);
+      if (!refreshToken || db.revokedTokens?.has(refreshToken)) {
+        return fail(401, "SESSION_REVOKED", "Your session has ended.");
+      }
+      const userId =
+        db.refreshTokens.get(refreshToken) ??
+        verifyToken(refreshToken, "refresh")?.uid;
       if (!userId) {
         return fail(401, "SESSION_REVOKED", "Your session has ended.");
       }
       // Rotate: a refresh token works once.
-      db.refreshTokens.delete(refreshToken);
+      revokeToken(refreshToken);
       return ok(issueSession(userId));
     }),
 
     http.post(`${baseUrl}/auth/logout`, ({ request }) => {
       const token = bearerToken(request);
-      if (token) db.accessTokens.delete(token);
+      if (token) revokeToken(token);
       return new HttpResponse(null, { status: 204 });
     }),
 

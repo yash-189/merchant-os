@@ -51,6 +51,7 @@ function createDb() {
     activities: structuredClone(activities),
     accessTokens: new Map<string, AccessSession>(),
     refreshTokens: new Map<string, string>(),
+    revokedTokens: new Set<string>(),
     loginAttempts: new Map<string, number>(),
   };
 }
