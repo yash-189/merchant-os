@@ -1,5 +1,7 @@
 # MerchantOS
 
+[![CI](https://github.com/yash-189/merchant-os/actions/workflows/ci.yml/badge.svg)](https://github.com/yash-189/merchant-os/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?logo=vercel)](https://merchant-os-jet.vercel.app)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Node](https://img.shields.io/badge/node-%3E%3D22-339933)
@@ -9,6 +11,8 @@ An interactive e-commerce operations and analytics ERP dashboard built with **Ne
 
 Manage orders, warehouse stock, supplier purchase orders, GST-ready INR billing, promotions, team roles, and a live audit trail in one connected workspace.
 
+**[Open Live Demo →](https://merchant-os-jet.vercel.app)** *(1-click demo login available for both `Operations Admin` and `Catalog Manager`)*
+
 ---
 
 ## Screen Mocks
@@ -17,21 +21,13 @@ Manage orders, warehouse stock, supplier purchase orders, GST-ready INR billing,
 
 ![MerchantOS Executive Dashboard Mockup](docs/screenshots/dashboard-mockup.png)
 
-### Order Management & Live Activity Rail
+### Workspace Views
 
-![MerchantOS Orders Mockup](docs/screenshots/orders-mockup.png)
-
-### Analytics, Conversion Funnel & Traffic Sources
-
-![MerchantOS Analytics Mockup](docs/screenshots/analytics-mockup.png)
-
-### Stock & Warehouses
-
-![MerchantOS Inventory Mockup](docs/screenshots/inventory-mockup.png)
-
-### Order Detail, Payment Fees & Lifecycle (Dark Theme)
-
-![MerchantOS Order Detail Dark Theme](docs/screenshots/order-detail-dark.png)
+| Orders & Live Activity Rail | Analytics & Conversion Funnel |
+| :---: | :---: |
+| ![MerchantOS Orders Mockup](docs/screenshots/orders-mockup.png) | ![MerchantOS Analytics Mockup](docs/screenshots/analytics-mockup.png) |
+| **Stock & Warehouses** | **Order Detail & Payment Fees (Dark)** |
+| ![MerchantOS Inventory Mockup](docs/screenshots/inventory-mockup.png) | ![MerchantOS Order Detail Dark Theme](docs/screenshots/order-detail-dark.png) |
 
 ---
 
@@ -105,6 +101,8 @@ npm run dev
 ```
 
 Open `http://localhost:3000` and click **Sign in** to pick either demo role.
+
+The defaults run the built-in MSW mock backend (`API_MOCKING=enabled`, `API_URL=http://localhost:3000/api/mock`). To point at a real backend API, set `API_MOCKING=disabled` and update `API_URL` in `.env.local`.
 
 ---
 
