@@ -5,7 +5,7 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Node](https://img.shields.io/badge/node-%3E%3D22-339933)
-![Tests](https://img.shields.io/badge/Vitest-33%20passing-6E9F18?logo=vitest&logoColor=white)
+![Tests](https://img.shields.io/badge/Tested-Vitest_+_MSW-6E9F18?logo=vitest&logoColor=white)
 
 An interactive e-commerce operations and analytics ERP dashboard built with **Next.js 16**, **TypeScript**, **TanStack Query**, **Tailwind CSS v4**, **BFF httpOnly Cookie Auth**, **MSW**, **Biome**, and **Vitest**.
 
